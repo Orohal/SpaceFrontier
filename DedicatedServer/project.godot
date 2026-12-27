@@ -1,0 +1,14 @@
+; Engine configuration file.
+; SPACE FRONTIER Dedicated Server (headless)
+
+config_version=5
+
+[application]
+
+config/name="SPACE FRONTIER Dedicated Server"
+run/main_scene="res://ServerMain.tscn"
+config/features=PackedStringArray("4.8", "C#")
+
+[dotnet]
+
+project/assembly_name="SpaceFrontier.DedicatedServer"

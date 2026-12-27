@@ -1,0 +1,34 @@
+# Godot 4 / .NET
+.godot/
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+.mono/
+data_*/
+# Runtime saves and backups
+Saves/
+Database/
+Backups/
+Logs/
+DedicatedServer/Database/
+DedicatedServer/Backups/
+DedicatedServer/Logs/
+DedicatedServer/config/server.ini
+config/server.ini
+# Logs
+*.log
+# Editor
+.vs/
+.idea/
+
+# Launcher build output
+Tools/publish/
+Tools/ServerLauncher/bin/
+Tools/ServerLauncher/obj/
+
+# Godot generated UID files
+*.uid
+Build/
+SpaceFrontierServer/

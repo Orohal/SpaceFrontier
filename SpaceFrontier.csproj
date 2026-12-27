@@ -1,0 +1,32 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SpaceFrontier</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+
+  <!-- Godot's SDK uses a recursive source glob; keep test/server/generated files out. -->
+  <ItemGroup>
+    <Compile Remove="Tests/**/*.cs" />
+    <Compile Remove="DedicatedServer/**/*.cs" />
+    <Compile Remove="obj/**/*.cs" />
+    <Compile Remove=".godot/**/*.cs" />
+    <Compile Remove="bin/**/*.cs" />
+    <Compile Remove="Tools/**/*.cs" />
+  </ItemGroup>
+
+</Project>
+
+
+
+
+

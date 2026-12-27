@@ -1,0 +1,427 @@
+using System.Numerics;
+using SpaceFrontier.AI;
+using SpaceFrontier.Combat;
+using SpaceFrontier.Core;
+using SpaceFrontier.Economy;
+using SpaceFrontier.Factions;
+using SpaceFrontier.Missions;
+using SpaceFrontier.Networking.Protocol;
+using SpaceFrontier.Permissions;
+using SpaceFrontier.Ships;
+using SpaceFrontier.Stations;
+
+namespace SpaceFrontier.Gameplay;
+
+/// <summary>
+/// Authoritative, Godot-independent world simulation executed exclusively by the host.
+/// Deterministic fixed-step design allows headless tests with ten simulated players
+/// and later extraction into a dedicated server process.
+/// </summary>
+public sealed class SimulationWorld
+{
+    public const int MaxPlayers = 10;
+    public static float FixedTickSeconds { get; set; } = 1f / 20f;
+
+    private readonly object _sync = new();
+    private readonly Dictionary<EntityId, PlayerCommand> _lastCommands = [];
+    private readonly Dictionary<EntityId, long> _lastSequence = [];
+    private readonly Dictionary<string, EntityId> _reconnectTokens = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DateTimeOffset> _tokenExpiry = new(StringComparer.OrdinalIgnoreCase);
+    public static readonly TimeSpan SessionTokenLifetime = TimeSpan.FromHours(24);
+    private readonly List<string> _events = [];
+    private float _fleetSpawnTimer;
+    private readonly Random _random = new(42);
+
+    public StationState Station { get; }
+    public ResourceSet Resources { get; }
+    public PermissionService Permissions { get; }
+    public StationBuildService Builder { get; }
+    public EconomyService Economy { get; }
+    public CombatResolver Combat { get; }
+    public AiController Ai { get; }
+    public MissionService Missions { get; }
+    public DiplomacyService Diplomacy { get; }
+    public NpcFleetManager Fleets { get; }
+    public FactionEconomyService FactionEconomy { get; }
+
+    public Dictionary<EntityId, PlayerState> Players { get; } = [];
+    public Dictionary<EntityId, ShipState> Ships { get; } = [];
+    public long Tick { get; private set; }
+    public double WorldTime { get; private set; }
+    public bool WorldFrozen { get; set; }
+    public IReadOnlyList<string> Events { get { lock (_sync) return _events.ToArray(); } }
+
+    public SimulationWorld()
+    {
+        Station = new StationState();
+        Station.Modules.Add(new StationModuleState { Type = ModuleType.CommandCenter });
+        Station.Modules.Add(new StationModuleState { Type = ModuleType.Hangar, Position = new Vector3Like(18f, 0f, 0f) });
+        Station.Modules.Add(new StationModuleState { Type = ModuleType.PowerPlant, Position = new Vector3Like(-18f, 0f, 0f) });
+        Station.RecalculateCapacity();
+
+        Resources = new ResourceSet { Alloy = 2500, Crystal = 400, Fuel = 1200, EnergyCells = 600, ResearchData = 120 };
+        Permissions = new PermissionService();
+        Builder = new StationBuildService(Station, Resources, Permissions);
+        Economy = new EconomyService(Resources, Station, Permissions);
+        Combat = new CombatResolver();
+        Ai = new AiController();
+        Missions = new MissionService(Resources, Permissions);
+        Diplomacy = new DiplomacyService(FactionCatalog.Default);
+        Fleets = new NpcFleetManager();
+        FactionEconomy = new FactionEconomyService(Diplomacy);
+    }
+
+    public EntityId HostPlayerId { get; private set; }
+
+    public JoinResponse TryJoin(long peerId, string name, Guid reconnectToken)
+    {
+        lock (_sync)
+        {
+            if (WorldFrozen) return new JoinResponse(false, peerId, "", "Welt ist eingefroren", Players.Count);
+
+            EntityId playerId;
+            string tokenKey = reconnectToken.ToString();
+            if (reconnectToken != Guid.Empty && _reconnectTokens.TryGetValue(tokenKey, out playerId) && Players.TryGetValue(playerId, out var returning))
+            {
+                if (_tokenExpiry.TryGetValue(tokenKey, out var expiry) && DateTimeOffset.UtcNow > expiry)
+                {
+                    _reconnectTokens.Remove(tokenKey);
+                    _tokenExpiry.Remove(tokenKey);
+                }
+                else
+                {
+                    returning.PeerId = peerId;
+                    returning.Connected = true;
+                    returning.LastSeen = DateTimeOffset.UtcNow;
+                    _tokenExpiry[tokenKey] = DateTimeOffset.UtcNow + SessionTokenLifetime;
+                    _events.Add($"PlayerReconnected:{returning.Name}");
+                    return new JoinResponse(true, peerId, playerId.ToString(), "Wiederverbindung", Players.Count);
+                }
+            }
+
+            if (reconnectToken == Guid.Empty)
+                return new JoinResponse(false, peerId, "", "Ungueltiges Sitzungstoken", Players.Count);
+            if (Players.Count >= MaxPlayers)
+                return new JoinResponse(false, peerId, "", "Maximale Spieleranzahl (10) erreicht", Players.Count);
+
+            playerId = EntityId.New();
+            if (Players.Count == 0) HostPlayerId = playerId;
+            var role = Players.Count == 0 ? Role.StationCommander : Role.CrewMember;
+            Permissions.SetRole(playerId, role);
+
+            var player = new PlayerState
+            {
+                Id = playerId,
+                Name = string.IsNullOrWhiteSpace(name) ? $"Spieler-{Players.Count + 1}" : name.Trim()[..Math.Min(24, name.Trim().Length)],
+                PeerId = peerId,
+                Role = role,
+                ReconnectToken = reconnectToken
+            };
+
+            var ship = SpawnShip(playerId, ShipDefinition.Fighter.Id,
+                new Vector3((float)Math.Cos(Players.Count * 0.8) * 65f, 8f, (float)Math.Sin(Players.Count * 0.8) * 65f),
+                "player_shared", isPlayer: true, isNpc: false, player.Name + " · " + ShipDefinition.Fighter.DisplayName);
+            player.ActiveShipId = ship.Id;
+            Players[playerId] = player;
+            _reconnectTokens[reconnectToken.ToString()] = playerId;
+            _tokenExpiry[reconnectToken.ToString()] = DateTimeOffset.UtcNow + SessionTokenLifetime;
+            _events.Add($"PlayerJoined:{player.Name}:{playerId}");
+            return new JoinResponse(true, peerId, playerId.ToString(), "OK", Players.Count);
+        }
+    }
+
+    public void DisconnectPeer(long peerId)
+    {
+        lock (_sync)
+        {
+            foreach (var player in Players.Values.Where(p => p.PeerId == peerId))
+            {
+                player.Connected = false;
+                player.LastSeen = DateTimeOffset.UtcNow;
+                _events.Add($"PlayerLeft:{player.Name}");
+            }
+            // Keep the player's ship parked so reconnecting with the stable token resumes control.
+            var playerIds = Players.Values.Where(p => p.PeerId == peerId).Select(p => p.Id).ToHashSet();
+            foreach (var ship in Ships.Values.Where(s => playerIds.Contains(s.OwnerId) && s.IsPlayerControlled))
+                ship.WantsFire = false;
+        }
+    }
+
+    public ShipState SpawnShip(EntityId ownerId, string definitionId, Vector3 position,
+        string factionId, bool isPlayer, bool isNpc, string? name = null, AiBehavior aiBehavior = AiBehavior.Patrol)
+    {
+        var def = ShipDefinition.Catalog.TryGetValue(definitionId, out var d) ? d : ShipDefinition.Fighter;
+        var ship = new ShipState
+        {
+            OwnerId = ownerId,
+            DefinitionId = def.Id,
+            Name = name ?? def.DisplayName,
+            FactionId = factionId,
+            IsPlayerControlled = isPlayer,
+            IsNpc = isNpc,
+            Position = position,
+            Hull = def.HullMax,
+            Shield = def.ShieldMax,
+            Energy = def.EnergyMax
+        };
+        RegisterShip(ship, isNpc ? aiBehavior : null, position + new Vector3(120f, 0f, 80f));
+        return ship;
+    }
+
+    public void RegisterShip(ShipState ship, AiBehavior? aiBehavior = null, Vector3? waypoint = null)
+    {
+        lock (_sync)
+        {
+            Ships[ship.Id] = ship;
+            if (ship.IsNpc) Ai.Register(ship.Id, aiBehavior ?? AiBehavior.Patrol, waypoint ?? ship.Position);
+        }
+    }
+
+    public void SpawnInitialAi(int count = 2)
+    {
+        lock (_sync)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                SpawnShip(EntityId.New(), ShipDefinition.Fighter.Id,
+                    new Vector3(160f + i * 35f, 10f + i * 15f, -120f - i * 30f),
+                    "ashen_syndicate", isPlayer: false, isNpc: true,
+                    $"Asche-Raider-{i + 1}", i == 0 ? AiBehavior.Attack : AiBehavior.Patrol);
+            }
+        }
+    }
+
+    /// <summary>Validates and applies one fixed simulation step.</summary>
+    public void Step(float dt, IReadOnlyDictionary<EntityId, PlayerCommand> commands)
+    {
+        lock (_sync)
+        {
+            if (WorldFrozen || dt <= 0f) return;
+            dt = MathF.Min(dt, 0.1f);
+            Tick++;
+            WorldTime += dt;
+
+            foreach (var (playerId, rawCommand) in commands)
+            {
+                if (!Players.TryGetValue(playerId, out var player) || !player.Connected) continue;
+                if (!Ships.TryGetValue(player.ActiveShipId, out var ship) || !ship.Alive) continue;
+                var command = rawCommand.Validate();
+                if (_lastSequence.TryGetValue(playerId, out var prev))
+                {
+                    if (command.Sequence <= prev) continue;
+                    if (command.Sequence - prev > 1000) continue;
+                }
+                _lastSequence[playerId] = command.Sequence;
+                _lastCommands[playerId] = command;
+                ship.WantsFire = command.Fire;
+                ship.TargetId = command.TargetId;
+                ShipPhysics.Integrate(ship, command, dt);
+            }
+
+            // AI commands
+            var aiCommands = new Dictionary<EntityId, PlayerCommand>();
+            foreach (var ship in Ships.Values.Where(s => s.IsNpc && s.Alive))
+                aiCommands[ship.Id] = Ai.ComputeCommand(ship, Ships, new Vector3(0f, 0f, 0f), dt);
+
+            foreach (var (shipId, command) in aiCommands)
+            {
+                if (!Ships.TryGetValue(shipId, out var ship)) continue;
+                ship.WantsFire = command.Fire;
+                ship.TargetId = command.TargetId;
+                ShipPhysics.Integrate(ship, command, dt);
+            }
+
+            foreach (var ship in Ships.Values.ToArray())
+            {
+                ShipPhysics.Regenerate(ship, dt);
+                if (ship.WantsFire)
+                    Combat.TryFire(ship, ship.TargetId, Ships);
+                ship.WantsFire = false;
+            }
+
+            Combat.Update(dt, Ships, _events);
+            Economy.Tick(dt, _events);
+            Missions.Tick(dt, _events);
+            Diplomacy.TickAutonomous(dt, _events);
+            FactionEconomy.Tick(dt, _events);
+            _fleetSpawnTimer += dt;
+            if (_fleetSpawnTimer >= 60f)
+            {
+                _fleetSpawnTimer = 0;
+                foreach (var faction in FactionCatalog.Default.Where(f => f.Id != "player_shared"))
+                {
+                    float rel = Diplomacy.GetRelation(faction.Id, "player_shared");
+                    if (rel < -50f && Fleets.GetFleetsByFaction(faction.Id).Count() < 2)
+                    {
+                        int count = faction.MilitaryStrength > 150 ? 4 : 2;
+                        Fleets.SpawnFleet(faction.Id, faction.Name + "-Flotte",
+                            new Vector3(400f + _random.Next(-200, 200), 20f, -300f + _random.Next(-200, 200)),
+                            count, faction.Aggression, Ships,
+                            sh => { Ships[sh.Id] = sh; if (sh.IsNpc) Ai.Register(sh.Id, AI.AiBehavior.Attack, sh.Position + new Vector3(100f, 0f, 80f)); });
+                        _events.Add($"FleetSpawned:{faction.Id}");
+                    }
+                }
+            }
+            Fleets.Tick(dt, Ships, Diplomacy, new Vector3(0f, 0f, 0f), _events);
+
+            // Station defense turrets engage nearby hostiles.
+            if (Station.Modules.Any(m => m.Type == ModuleType.WeaponPlatform))
+                FireStationDefense();
+
+            TrimEvents();
+        }
+    }
+
+    private void FireStationDefense()
+    {
+        Vector3 stationPos = new(Station.Position.X, Station.Position.Y, Station.Position.Z);
+        var hostile = Ships.Values.FirstOrDefault(s => s.Alive &&
+            s.FactionId != "player_shared" &&
+            SpaceMath.DistanceSquared(s.Position, stationPos) < 600f * 600f);
+        if (hostile is null) return;
+
+        Vector3 dir = SpaceMath.NormalizeOrZero(hostile.Position - stationPos);
+        Combat.Projectiles.Add(new ProjectileState
+        {
+            OwnerId = HostPlayerId,
+            WeaponType = WeaponType.PointDefense,
+            Position = stationPos + dir * 25f,
+            Direction = dir,
+            Velocity = dir * 380f,
+            Damage = 12f,
+            ShieldMultiplier = 1.3f,
+            Radius = 0.5f,
+            Range = 650f,
+            TargetId = hostile.Id
+        });
+    }
+
+    public bool TryBuildModule(EntityId actor, ModuleType type, string operationId, out string reason)
+    {
+        lock (_sync) return Builder.TryBuild(actor, type, operationId, Tick, null, out reason);
+    }
+
+    public bool TryUpgradeModule(EntityId actor, Guid moduleId, string operationId, out string reason)
+    {
+        lock (_sync) return Builder.TryUpgrade(actor, moduleId, operationId, Tick, out reason);
+    }
+
+    public bool TryStartMission(EntityId actor, string missionId, string operationId, out string reason)
+    {
+        lock (_sync) return Missions.TryStart(actor, missionId, operationId, Tick, out reason);
+    }
+
+    public void OnPlayerDestroyed(EntityId killerId, EntityId victimId)
+    {
+        lock (_sync)
+        {
+            if (Players.TryGetValue(killerId, out var killer)) killer.Kills++;
+            Missions.Advance("meridian_skirmish", "eliminate");
+            _events.Add($"Kill:{killerId}:{victimId}");
+        }
+    }
+
+    public void Freeze()
+    {
+        lock (_sync)
+        {
+            WorldFrozen = true;
+            _events.Add("WorldFrozen");
+        }
+    }
+
+    public WorldSnapshot CreateSnapshot()
+    {
+        lock (_sync)
+        {
+            return new WorldSnapshot
+            {
+                Tick = Tick,
+                WorldTime = WorldTime,
+                SavedAt = DateTimeOffset.UtcNow,
+                WorldFrozen = WorldFrozen,
+                Station = Station,
+                Resources = Resources.Clone(),
+                Players = Players.Values.Select(p => new PlayerState
+                {
+                    Id = p.Id, Name = p.Name, PeerId = p.PeerId,
+                    Role = Permissions.GetRole(p.Id) ?? p.Role,
+                    ActiveShipId = p.ActiveShipId, Kills = p.Kills,
+                    MissionsCompleted = p.MissionsCompleted,
+                    ReconnectToken = p.ReconnectToken, LastSeen = p.LastSeen,
+                    Connected = p.Connected
+                }).ToList(),
+                Ships = Ships.Values.ToList(),
+                Projectiles = [],
+                Explosions = [],
+                Technologies = new Dictionary<string, float>(Economy.Technologies),
+                Relations = Diplomacy.Factions.Values.ToDictionary(f => f.Id, f => f.Relations.GetValueOrDefault("player_shared")),
+                Missions = Missions.Active.Values.ToList(),
+                AuditLog = Permissions.AuditLog.ToList(),
+                Events = _events.ToList(),
+                CompletedOperations = Builder.CompletedOperations.ToList()
+            };
+        }
+    }
+
+    public void Restore(WorldSnapshot snapshot)
+    {
+        lock (_sync)
+        {
+            Tick = snapshot.Tick;
+            WorldTime = snapshot.WorldTime;
+            WorldFrozen = snapshot.WorldFrozen;
+
+            Station.Modules.Clear();
+            Station.Modules.AddRange(snapshot.Station.Modules);
+            if (Station.Modules.Count == 0)
+            {
+                Station.Modules.Add(new StationModuleState { Type = ModuleType.CommandCenter });
+                Station.Modules.Add(new StationModuleState { Type = ModuleType.Hangar, Position = new Vector3Like(18f, 0f, 0f) });
+                Station.Modules.Add(new StationModuleState { Type = ModuleType.PowerPlant, Position = new Vector3Like(-18f, 0f, 0f) });
+            }
+            Station.RecalculateCapacity();
+            Station.Hull = MathF.Min(Station.HullMax, snapshot.Station.Hull <= 0 ? Station.HullMax : snapshot.Station.Hull);
+            Station.Shield = MathF.Min(Station.ShieldMax, snapshot.Station.Shield <= 0 ? Station.ShieldMax : snapshot.Station.Shield);
+
+            Resources.Alloy = snapshot.Resources.Alloy;
+            Resources.Crystal = snapshot.Resources.Crystal;
+            Resources.Fuel = snapshot.Resources.Fuel;
+            Resources.EnergyCells = snapshot.Resources.EnergyCells;
+            Resources.ResearchData = snapshot.Resources.ResearchData;
+
+            Players.Clear();
+            foreach (var p in snapshot.Players)
+            {
+                Players[p.Id] = p;
+                Permissions.SetRole(p.Id, p.Role);
+                _reconnectTokens[p.ReconnectToken.ToString()] = p.Id;
+                if (p.Role == Role.StationCommander) HostPlayerId = p.Id;
+            }
+
+            Ships.Clear();
+            foreach (var s in snapshot.Ships) Ships[s.Id] = s;
+            foreach (var s in Ships.Values.Where(s => s.IsNpc)) Ai.Register(s.Id, AiBehavior.Attack, s.Position);
+
+            _events.Clear();
+            _events.AddRange(snapshot.Events);
+        }
+    }
+
+    public WorldDelta CreateDelta(int clientRevision)
+    {
+        lock (_sync)
+        {
+            return new WorldDelta(
+                Tick, WorldTime, Resources.GetHashCode(),
+                Ships.Values.Where(s => s.Version >= clientRevision).ToList(),
+                [], Combat.Projectiles.ToList(), Combat.Explosions.ToList(), new List<string>(_events));
+        }
+    }
+
+    private void TrimEvents()
+    {
+        if (_events.Count > 256) _events.RemoveRange(0, _events.Count - 256);
+    }
+}
+

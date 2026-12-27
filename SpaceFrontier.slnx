@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/DedicatedServer/">
+    <Project Path="DedicatedServer/SpaceFrontier.DedicatedServer.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/SpaceFrontier.Tests.csproj" />
+  </Folder>
+  <Project Path="SpaceFrontier.csproj" />
+</Solution>

@@ -1,0 +1,150 @@
+using Godot;
+using SpaceFrontier.Core;
+using SpaceFrontier.Networking;
+using SpaceFrontier.Networking.Protocol;
+using SpaceFrontier.Ships;
+using SpaceFrontier.Stations;
+
+namespace SpaceFrontier.Gameplay;
+
+/// <summary>Cockpit HUD, radar, station build panel, lobby and resource overview.</summary>
+public partial class Hud : Control
+{
+    private readonly NetworkManager _net;
+    private Label _status = null!;
+    private Label _shipInfo = null!;
+    private Label _resources = null!;
+    private Label _lobby = null!;
+    private Label _messages = null!;
+    private readonly List<string> _log = [];
+    private PanelContainer? _buildPanel;
+    private bool _buildVisible;
+
+    public Hud(NetworkManager net)
+    {
+        _net = net;
+        MouseFilter = MouseFilterEnum.Ignore;
+        SetAnchorsPreset(LayoutPreset.FullRect);
+    }
+
+    public override void _Ready()
+    {
+        var top = new VBoxContainer();
+        top.AddThemeConstantOverride("separation", 4);
+        top.SetAnchorsPreset(LayoutPreset.TopWide);
+        top.OffsetLeft = 16; top.OffsetTop = 12; top.OffsetRight = -16;
+        AddChild(top);
+        _status = new Label { Text = "SPACE FRONTIER" };
+        _shipInfo = new Label { Text = "Schiff: –" };
+        _resources = new Label { Text = "Ressourcen: –" };
+        top.AddChild(_status);
+        top.AddChild(_shipInfo);
+        top.AddChild(_resources);
+
+        var right = new PanelContainer();
+        right.SetAnchorsPreset(LayoutPreset.TopRight);
+        right.OffsetLeft = -310; right.OffsetTop = 90; right.OffsetRight = -12; right.OffsetBottom = 300;
+        var rightBox = new VBoxContainer();
+        right.AddChild(rightBox);
+        _lobby = new Label { Text = "Besatzung (1/10)" };
+        rightBox.AddChild(_lobby);
+        var buildBtn = new Button { Text = "Stationsbau [B]" };
+        buildBtn.Pressed += ToggleBuildPanel;
+        rightBox.AddChild(buildBtn);
+        var leaveBtn = new Button { Text = "Sitzung verlassen" };
+        leaveBtn.Pressed += () =>
+        {
+            _net.StopSession();
+            SceneManager.Open(SceneManager.MainMenu);
+        };
+        rightBox.AddChild(leaveBtn);
+        AddChild(right);
+
+        _messages = new Label { AutowrapMode = TextServer.AutowrapMode.Word };
+        _messages.SetAnchorsPreset(LayoutPreset.BottomWide);
+        _messages.OffsetLeft = 16; _messages.OffsetTop = -140; _messages.OffsetRight = -16; _messages.OffsetBottom = -12;
+        AddChild(_messages);
+
+        _net.Events.EventPublished += PushMessage;
+        _buildPanel = BuildStationPanel();
+        AddChild(_buildPanel);
+    }
+
+    public void PushMessage(string message)
+    {
+        _log.Add(message);
+        if (_log.Count > 6) _log.RemoveAt(0);
+        if (IsInsideTree()) _messages.Text = string.Join("\n", _log);
+    }
+
+    public void ToggleBuildPanel()
+    {
+        _buildVisible = !_buildVisible;
+        if (_buildPanel is not null) _buildPanel.Visible = _buildVisible;
+    }
+
+    public void Refresh(ShipState? ship)
+    {
+        if (!IsInsideTree()) return;
+        var world = _net.World;
+        _status.Text = $"{_net.Status}  |  Host: {_net.IsHost}  |  Tick: {world.Tick}  |  Kamera: [Tab]  |  Ziel: [T]";
+        if (ship is not null)
+        {
+            var def = ship.GetDefinition();
+            _shipInfo.Text = $"{ship.Name} · {ShipClassNames.German(def.Class)} | Hülle {ship.Hull:F0}/{def.HullMax:F0} | Schild {ship.Shield:F0}/{def.ShieldMax:F0} | Energie {ship.Energy:F0} | Tempo {ship.Velocity.Length():F1} m/s";
+        }
+        var r = world.Resources;
+        _resources.Text = $"Gemeinsame Ressourcen: Legierung {r.Alloy} · Kristall {r.Crystal} · Treibstoff {r.Fuel} · Zellen {r.EnergyCells} · Forschung {r.ResearchData} | Energie {world.Station.PowerUsed:F0}/{world.Station.PowerCapacity:F0}";
+        _lobby.Text = $"Besatzung ({world.Players.Count}/{SimulationWorld.MaxPlayers}):\n" +
+            string.Join("\n", world.Players.Values.Select(p => $"  • {p.Name} [{(int)p.Role}]"));
+    }
+
+    private PanelContainer BuildStationPanel()
+    {
+        var panel = new PanelContainer { Visible = false };
+        panel.SetAnchorsPreset(LayoutPreset.Center);
+        panel.OffsetLeft = -190; panel.OffsetTop = -220; panel.OffsetRight = 190; panel.OffsetBottom = 220;
+        var box = new VBoxContainer();
+        box.AddChild(new Label { Text = "Gemeinsame Station – Modulbau" });
+        foreach (ModuleType type in Enum.GetValues<ModuleType>())
+        {
+            var def = StationModules.Catalog[type];
+            var button = new Button { Text = $"{def.DisplayName} ({def.BuildCost.Alloy} Leg., {def.BuildCost.Crystal} Krist.)" };
+            var captured = type;
+            button.Pressed += () => SubmitBuild(captured);
+            box.AddChild(button);
+        }
+        var close = new Button { Text = "Schließen" };
+        close.Pressed += ToggleBuildPanel;
+        box.AddChild(close);
+        panel.AddChild(box);
+        return panel;
+    }
+
+    private void SubmitBuild(ModuleType type)
+    {
+        var action = new ClientAction("BuildModule", type.ToString(), Guid.NewGuid().ToString("N"));
+        if (_net.IsHost) _net.ExecuteAuthoritativeAction(_net.LocalPlayerId, action);
+        else _net.Lobby.SubmitAction(action);
+    }
+
+    public override void _Draw()
+    {
+        // Radar scope in bottom-right corner.
+        Vector2 center = new(Size.X - 110f, Size.Y - 110f);
+        DrawCircle(center, 84f, new Color(0.05f, 0.15f, 0.2f, 0.55f));
+        DrawArc(center, 84f, 0f, Mathf.Tau, 48, new Color(0.25f, 0.8f, 0.95f, 0.8f), 1.5f);
+        DrawLine(center - Vector2.Right * 84f, center + Vector2.Right * 84f, new Color(0.2f, 0.6f, 0.75f, 0.35f), 1f);
+        DrawLine(center - Vector2.Down * 84f, center + Vector2.Down * 84f, new Color(0.2f, 0.6f, 0.75f, 0.35f), 1f);
+
+        var local = _net.World.Ships.GetValueOrDefault(_net.World.Players.GetValueOrDefault(_net.LocalPlayerId)?.ActiveShipId ?? default);
+        if (local is null) return;
+        foreach (var ship in _net.World.Ships.Values.Where(s => s.Id != local.Id))
+        {
+            Vector2 offset = new((ship.Position.X - local.Position.X) * 0.06f, (ship.Position.Z - local.Position.Z) * 0.06f);
+            if (offset.Length() > 80f) offset = offset.Normalized() * 80f;
+            DrawCircle(center + offset, 3.5f, ship.FactionId == "player_shared" ? Colors.Cyan : Colors.IndianRed);
+        }
+        DrawCircle(center, 4f, Colors.LimeGreen);
+    }
+}

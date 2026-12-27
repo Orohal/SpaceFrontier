@@ -1,0 +1,16 @@
+# SPACE FRONTIER Dedicated Server configuration
+server_name=SpaceFrontier
+world_id=default
+bind_address=0.0.0.0
+port=27015
+max_players=10
+tick_rate=20
+autosave_interval=60
+database_path=Database/spacefrontier.db
+backup_directory=Backups
+log_directory=Logs
+log_level=Info
+allow_new_players=true
+maintenance_mode=false
+server_password=
+auto_restart=false
