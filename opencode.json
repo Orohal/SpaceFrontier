@@ -1,9 +1,12 @@
 {
+  "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "ai-game-developer": {
-      "type": "remote",
-      "enabled": true,
-      "url": "https://ai-game.dev/mcp/p/9d883c0a"
+    "servers": {
+      "ai-game-developer": {
+        "type": "remote",
+        "enabled": true,
+        "url": "http://localhost:29293/mcp/p/9d883c0a"
+      }
     }
   }
 }

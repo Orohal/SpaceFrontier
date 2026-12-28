@@ -1,10 +1,16 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://507h2lqaon45"]
 
-[ext_resource type="PackedScene" path="res://Assets/Models/Fighter_02/Fighter_02.fbx" id="1_fighter"]
+[ext_resource type="PackedScene" uid="uid://dbmijvnq184w8" path="res://Assets/Models/Fighter_02/Fighter_02.fbx" id="1_fighter"]
 
-[node name="Fighter_02" type="Node3D"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_6albw"]
+size = Vector3(2.5, 1, 4)
 
-[node name="Model" parent="." instance=ExtResource("1_fighter")]
+[node name="Fighter_02" type="Node3D" unique_id=1934919816]
 
-[node name="Muzzle" type="Marker3D" parent="."]
+[node name="Model" parent="." unique_id=505200812 instance=ExtResource("1_fighter")]
+
+[node name="Muzzle" type="Marker3D" parent="." unique_id=351307852]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=729535096]
+shape = SubResource("BoxShape3D_6albw")
