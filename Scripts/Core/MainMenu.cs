@@ -18,6 +18,8 @@ public partial class MainMenu : Control
 
     public override void _Ready()
     {
+        // Ensure mouse is visible for UI interaction.
+        Input.MouseMode = Input.MouseModeEnum.Visible;
         _net = SceneManager.EnsureNetworkManager();
 
         // Auto-join for automated testing: --autojoin <address> <port>

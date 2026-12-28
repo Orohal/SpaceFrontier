@@ -74,6 +74,8 @@ public partial class SpaceScene : Node3D
         if (@event.IsActionPressed("toggle_build")) _hud.ToggleBuildPanel();
         if (@event.IsActionPressed("ui_cancel"))
         {
+            _mouseFlight = false;
+            Input.MouseMode = Input.MouseModeEnum.Visible;
             _net.StopSession();
             SceneManager.Open(SceneManager.MainMenu);
         }
@@ -268,6 +270,8 @@ public partial class SpaceScene : Node3D
 
     public override void _ExitTree()
     {
+        _mouseFlight = false;
+        Input.MouseMode = Input.MouseModeEnum.Visible;
         if (_net != null && _net.Events != null)
             _net.Events.EventPublished -= OnWorldEvent;
         base._ExitTree();
