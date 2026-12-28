@@ -81,6 +81,13 @@ public partial class ShipView : Node3D
         return view;
     }
 
+    /// <summary>In cockpit view hide the exterior mesh so the pilot sees space through the frame.</summary>
+    public void SetCockpitMode(bool cockpit)
+    {
+        GetNodeOrNull<Node3D>("Model").Visible = !cockpit;
+        GetNodeOrNull<Node3D>("Cockpit").Visible = cockpit;
+    }
+
     public void UpdateVisual(ShipState ship)
     {
         var def = ship.GetDefinition();

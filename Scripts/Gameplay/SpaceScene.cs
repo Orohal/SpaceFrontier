@@ -112,6 +112,8 @@ public partial class SpaceScene : Node3D
         _camera.FollowShipId = local?.Id;
         _camera.TargetShipId = _targetId;
         _camera.UpdateCamera(local, FindTarget(), delta);
+        if (local is not null && _shipViews.TryGetValue(local.Id, out var localView))
+            localView.SetCockpitMode(_camera.Mode == CameraMode.Cockpit);
 
         _hudTimer += delta;
         if (_hudTimer >= 0.1)

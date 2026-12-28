@@ -11,8 +11,8 @@ albedo_color = Color(0.12, 0.15, 0.2, 0.7)
 metallic = 0.7
 roughness = 0.3
 
-[sub_resource type="BoxMesh" id="BoxMesh_000kg"]
-size = Vector3(0.1, 0.4, 0.8)
+[sub_resource type="BoxMesh" id="BoxMesh_6albw"]
+size = Vector3(0.08, 0.5, 1.2)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y2r03"]
 transparency = 1
@@ -20,8 +20,8 @@ albedo_color = Color(0.12, 0.15, 0.2, 0.7)
 metallic = 0.7
 roughness = 0.3
 
-[sub_resource type="BoxMesh" id="BoxMesh_kyx6m"]
-size = Vector3(0.1, 0.4, 0.8)
+[sub_resource type="BoxMesh" id="BoxMesh_000kg"]
+size = Vector3(0.08, 0.5, 1.2)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oew4s"]
 transparency = 1
@@ -29,8 +29,8 @@ albedo_color = Color(0.1, 0.12, 0.18, 0.6)
 metallic = 0.6
 roughness = 0.4
 
-[sub_resource type="BoxMesh" id="BoxMesh_4rpjj"]
-size = Vector3(0.7, 0.08, 0.8)
+[sub_resource type="BoxMesh" id="BoxMesh_y2r03"]
+size = Vector3(1.18, 0.08, 1.2)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0x1ig"]
 transparency = 1
@@ -38,8 +38,8 @@ albedo_color = Color(0.1, 0.12, 0.18, 0.6)
 metallic = 0.6
 roughness = 0.4
 
-[sub_resource type="BoxMesh" id="BoxMesh_uo5mw"]
-size = Vector3(0.7, 0.08, 0.8)
+[sub_resource type="BoxMesh" id="BoxMesh_kyx6m"]
+size = Vector3(1.18, 0.18, 0.5)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mebdj"]
 transparency = 1
@@ -59,13 +59,13 @@ albedo_color = Color(0.08, 0.1, 0.15, 0.7)
 metallic = 0.7
 roughness = 0.3
 
-[sub_resource type="BoxMesh" id="BoxMesh_f7fwv"]
-size = Vector3(0.7, 0.4, 0.03)
+[sub_resource type="BoxMesh" id="BoxMesh_oew4s"]
+size = Vector3(1.18, 0.5, 0.06)
 
 [node name="Fighter_02" type="Node3D" unique_id=1934919816]
 
 [node name="Model" parent="." unique_id=505200812 instance=ExtResource("1_fighter")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+transform = Transform3D(-0.25, 0, -2.1855694e-08, 0, 0.25, 0, 2.1855694e-08, 0, -0.25, 0, 0, 0)
 
 [node name="Muzzle" type="Marker3D" parent="." unique_id=351307852]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
@@ -76,58 +76,56 @@ shape = SubResource("BoxShape3D_6albw")
 [node name="Cockpit" type="Node3D" parent="." unique_id=1515365672]
 
 [node name="LeftPanel" type="MeshInstance3D" parent="Cockpit" unique_id=2075743426]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0.05, -0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.35, -0.35)
 material_override = SubResource("StandardMaterial3D_6albw")
-mesh = SubResource("BoxMesh_000kg")
+mesh = SubResource("BoxMesh_6albw")
 
 [node name="RightPanel" type="MeshInstance3D" parent="Cockpit" unique_id=868993336]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 0.05, -0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0.35, -0.35)
 material_override = SubResource("StandardMaterial3D_y2r03")
-mesh = SubResource("BoxMesh_kyx6m")
+mesh = SubResource("BoxMesh_000kg")
 
 [node name="TopPanel" type="MeshInstance3D" parent="Cockpit" unique_id=1493898925]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, -0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, -0.35)
 material_override = SubResource("StandardMaterial3D_oew4s")
-mesh = SubResource("BoxMesh_4rpjj")
+mesh = SubResource("BoxMesh_y2r03")
 
 [node name="BottomPanel" type="MeshInstance3D" parent="Cockpit" unique_id=126973257]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, -0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, -0.65)
 material_override = SubResource("StandardMaterial3D_0x1ig")
-mesh = SubResource("BoxMesh_uo5mw")
+mesh = SubResource("BoxMesh_kyx6m")
 
 [node name="FrontPanel" type="MeshInstance3D" parent="Cockpit" unique_id=1829279320]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -0.5)
+visible = false
 material_override = SubResource("StandardMaterial3D_mebdj")
 mesh = SubResource("BoxMesh_e8jv1")
 
 [node name="RearPanel" type="MeshInstance3D" parent="Cockpit" unique_id=128644524]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0.25)
 material_override = SubResource("StandardMaterial3D_qcofn")
-mesh = SubResource("BoxMesh_f7fwv")
+mesh = SubResource("BoxMesh_oew4s")
 
 [node name="CockpitLight" type="OmniLight3D" parent="Cockpit" unique_id=1863170785]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -0.2)
 light_color = Color(0.4, 0.7, 1, 1)
 light_energy = 2.0
-omni_range = 1.5
+omni_range = 2.5
 
 [node name="SpeedLabel" type="Label3D" parent="Cockpit" unique_id=1183374747]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, -0.4)
-billboard = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, -0.45)
 modulate = Color(0.2, 1, 0.6, 1)
 text = "SPEED 000"
-font_size = 14
+font_size = 5
 
 [node name="ShieldLabel" type="Label3D" parent="Cockpit" unique_id=1800512966]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0.22, -0.4)
-billboard = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.32, 0.52, -0.45)
 modulate = Color(0.3, 0.8, 1, 1)
 text = "SHIELD 100%"
-font_size = 12
+font_size = 4
 
 [node name="TargetLabel" type="Label3D" parent="Cockpit" unique_id=2082491068]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.22, -0.4)
-billboard = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.52, -0.45)
 modulate = Color(1, 0.6, 0.2, 1)
 text = "NO TARGET"
-font_size = 12
+font_size = 4
