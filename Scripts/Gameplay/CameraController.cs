@@ -57,7 +57,7 @@ public partial class CameraController : Camera3D
         {
             case CameraMode.Cockpit:
                 // Position camera inside the cockpit, behind the front instrument panel.
-                GlobalPosition = pos + forward * 0.1f + up * 0.25f;
+                GlobalPosition = pos + forward * 0.02f + up * 0.04f;
                 GlobalTransform = new Transform3D(basis, GlobalPosition);
                 break;
             case CameraMode.External:
