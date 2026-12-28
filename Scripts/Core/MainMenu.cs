@@ -22,6 +22,14 @@ public partial class MainMenu : Control
         Input.MouseMode = Input.MouseModeEnum.Visible;
         _net = SceneManager.EnsureNetworkManager();
 
+        // Load last player name from config.
+        var cfg = new ConfigFile();
+        if (cfg.Load("user://settings.cfg") == Error.Ok)
+        {
+            string savedName = cfg.GetValue("player", "name", "Kommandant").AsString();
+            if (!string.IsNullOrWhiteSpace(savedName)) _net.PlayerName = savedName;
+        }
+
         // Auto-join for automated testing: --autojoin <address> <port>
         var args = OS.GetCmdlineArgs();
         int idx = Array.IndexOf(args, "--autojoin");
@@ -74,7 +82,7 @@ public partial class MainMenu : Control
         });
         vbox.AddChild(new HSeparator());
 
-        _nameEdit = AddField(vbox, "Spielername", "Kommandant");
+        _nameEdit = AddField(vbox, "Spielername", _net.PlayerName);
         _addressEdit = AddField(vbox, "Host-IP", "127.0.0.1");
         _portEdit = AddField(vbox, "UDP-Port", "7777");
 
@@ -197,6 +205,13 @@ public partial class MainMenu : Control
         foreach (var child in box.GetChildren())
             if (child is Button btn)
                 btn.ButtonPressed = int.TryParse(btn.Text, out int n) && n == _selectedSlot;
+    }
+
+    private void SavePlayerName(string name)
+    {
+        var cfg = new ConfigFile();
+        cfg.SetValue("player", "name", name);
+        cfg.Save("user://settings.cfg");
     }
 
     private void UpdateLobby()
