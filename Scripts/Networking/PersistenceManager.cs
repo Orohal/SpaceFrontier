@@ -85,4 +85,21 @@ public partial class PersistenceManager : Node
         Database.RestoreFromBackup(backups[0]);
         return TryLoadAndRestore(world);
     }
+
+    /// <summary>Deletes the current save and all backups, allowing a fresh start.</summary>
+    public void DeleteSave()
+    {
+        try
+        {
+            if (File.Exists(Database.DatabasePath))
+                File.Delete(Database.DatabasePath);
+            foreach (var backup in Database.ListBackups())
+                File.Delete(backup);
+            _database = null;
+        }
+        catch (Exception ex)
+        {
+            GD.PrintErr($"Save deletion failed: {ex.Message}");
+        }
+    }
 }

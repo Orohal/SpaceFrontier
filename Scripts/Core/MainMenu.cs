@@ -75,6 +75,10 @@ public partial class MainMenu : Control
         _addressEdit = AddField(vbox, "Host-IP", "127.0.0.1");
         _portEdit = AddField(vbox, "UDP-Port", "7777");
 
+        var newGameBtn = new Button { Text = "Neues Spiel (Save loeschen + Host)" };
+        newGameBtn.Pressed += () => StartNewGame();
+        vbox.AddChild(newGameBtn);
+
         var hostSolo = new Button { Text = "Einzelspieler starten (lokaler Host)" };
         hostSolo.Pressed += () => StartHost(true);
         vbox.AddChild(hostSolo);
@@ -128,6 +132,16 @@ public partial class MainMenu : Control
     {
         _net.PlayerName = string.IsNullOrWhiteSpace(_nameEdit.Text) ? "Kommandant" : _nameEdit.Text.Trim();
         if (_net.StartHost(ParsePort(), _net.PlayerName))
+        {
+            _joinButton.Disabled = true;
+            SceneManager.Open(SceneManager.SpaceScene);
+        }
+    }
+
+    private void StartNewGame()
+    {
+        _net.PlayerName = string.IsNullOrWhiteSpace(_nameEdit.Text) ? "Kommandant" : _nameEdit.Text.Trim();
+        if (_net.StartNewGame(ParsePort(), _net.PlayerName))
         {
             _joinButton.Disabled = true;
             SceneManager.Open(SceneManager.SpaceScene);

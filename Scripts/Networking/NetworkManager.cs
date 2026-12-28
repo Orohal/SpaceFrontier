@@ -76,6 +76,24 @@ public partial class NetworkManager : Node
         return node;
     }
 
+    public bool StartNewGame(int port, string playerName)
+    {
+        Persistence.DeleteSave();
+        Port = Mathf.Clamp(port, 1024, 65535);
+        PlayerName = string.IsNullOrWhiteSpace(playerName) ? "Host" : playerName.Trim();
+        if (!Host.Start(Port, PlayerName, loadSavedWorld: false))
+        {
+            SetStatus("Neues Spiel fehlgeschlagen");
+            return false;
+        }
+        InSession = true;
+        SetStatus($"Neues Spiel gestartet auf UDP:{Port}");
+        var join = World.TryJoin(1, PlayerName, Guid.NewGuid());
+        if (join.Accepted) LocalPlayerId = EntityId.Parse(join.PlayerId);
+        SessionStarted?.Invoke();
+        return true;
+    }
+
     public bool StartHost(int port, string playerName, bool loadSavedWorld = true)
     {
         Port = Mathf.Clamp(port, 1024, 65535);
