@@ -62,6 +62,7 @@ public sealed class WorldDatabase : IDisposable
         // Ensure SQLite releases file handles before we move/copy.
         GC.Collect();
         GC.WaitForPendingFinalizers();
+        Thread.Sleep(10);
 
         if (File.Exists(_path))
             CreateBackup();
@@ -73,7 +74,7 @@ public sealed class WorldDatabase : IDisposable
                 Promote(tmp);
                 return;
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 if (attempt == 4) throw;
                 Thread.Sleep(50 * (attempt + 1));

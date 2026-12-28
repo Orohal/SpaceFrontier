@@ -44,12 +44,22 @@ public partial class PersistenceManager : Node
         if (!Monitor.TryEnter(_saveLock)) return;
         try
         {
+            // Guard against disposed/invalid nodes (e.g. during scene transitions).
+            if (!IsInstanceValid(this)) return;
             var net = GetParent<NetworkManager>();
+            if (net == null || !IsInstanceValid(net)) return;
             if (!Multiplayer.IsServer() || !net.InSession) return;
             try
             {
-                Database.Save(net.World.CreateSnapshot());
-                net.Events.Publish($"Saved:{reason}");
+                var snapshot = net.World.CreateSnapshot();
+                Database.Save(snapshot);
+                if (IsInstanceValid(net.Events))
+                    net.Events.Publish($"Saved:{reason}");
+            }
+            catch (ObjectDisposedException ode)
+            {
+                // Node was disposed between check and access - silently skip.
+                GD.PrintErr($"Speichern uebersprungen ({reason}): Objekt freigegeben - {ode.Message}");
             }
             catch (Exception ex)
             {
@@ -58,7 +68,8 @@ public partial class PersistenceManager : Node
                     detail += " -> " + ex.InnerException.GetType().Name + ": " + ex.InnerException.Message;
                 GD.PrintErr($"Speichern fehlgeschlagen ({reason}): {detail}");
                 GD.PrintErr($"Stack: {ex.StackTrace}");
-                net.SetStatus($"Speicherfehler: {detail}");
+                if (IsInstanceValid(net))
+                    net.SetStatus($"Speicherfehler: {detail}");
             }
         }
         finally
