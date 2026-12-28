@@ -1,0 +1,43 @@
+using Godot;
+
+namespace SpaceFrontier.Gameplay;
+
+/// <summary>
+/// 1.80 m crew avatar (spacesuit) with idle and walk animation.
+/// Root origin = feet (y = 0), top of helmet = y = 1.80 m.
+/// </summary>
+public partial class PlayerAvatar : Node3D
+{
+    public const float HeightMeters = 1.80f;
+
+    private Node3D? _leftArm;
+    private Node3D? _rightArm;
+    private Node3D? _leftLeg;
+    private Node3D? _rightLeg;
+    private Node3D? _head;
+    private float _time;
+
+    public float WalkSpeed { get; set; } = 1f;
+
+    public override void _Ready()
+    {
+        _leftArm = GetNodeOrNull<Node3D>("LeftArm");
+        _rightArm = GetNodeOrNull<Node3D>("RightArm");
+        _leftLeg = GetNodeOrNull<Node3D>("LeftLeg");
+        _rightLeg = GetNodeOrNull<Node3D>("RightLeg");
+        _head = GetNodeOrNull<Node3D>("Head");
+    }
+
+    public override void _Process(double delta)
+    {
+        _time += (float)delta;
+        float swing = Mathf.Sin(_time * 6f * WalkSpeed) * Mathf.Clamp(WalkSpeed, 0f, 1.5f) * 12f;
+        float idle = Mathf.Sin(_time * 1.6f) * 1.2f;
+
+        if (_leftArm != null) _leftArm.RotationDegrees = new Vector3(0f, 0f, 8f - swing + idle);
+        if (_rightArm != null) _rightArm.RotationDegrees = new Vector3(0f, 0f, -8f + swing + idle);
+        if (_leftLeg != null) _leftLeg.RotationDegrees = new Vector3(swing * 0.6f, 0f, 0f);
+        if (_rightLeg != null) _rightLeg.RotationDegrees = new Vector3(-swing * 0.6f, 0f, 0f);
+        if (_head != null) _head.RotationDegrees = new Vector3(0f, Mathf.Sin(_time * 0.7f) * 4f, 0f);
+    }
+}
