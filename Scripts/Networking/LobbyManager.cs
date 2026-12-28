@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.IO;
 using Godot;
 using SpaceFrontier.Core;
 using SpaceFrontier.Networking.Protocol;
@@ -17,10 +18,38 @@ public partial class LobbyManager : Node
     public void SendJoinRequest()
     {
         var net = GetParent<NetworkManager>();
-        var token = Guid.NewGuid();
+        var token = LoadOrCreateReconnectToken(net);
         _tokens[1] = token;
         Console.WriteLine($"[LOBBY] SendJoinRequest: name={net.PlayerName} token={token} IsServer={Multiplayer.IsServer()}");
         RpcId(1, nameof(RequestJoin), net.PlayerName, token.ToString("N"));
+    }
+
+    private static Guid LoadOrCreateReconnectToken(NetworkManager net)
+    {
+        // Persist token per server endpoint + player name so a reconnect reuses the same identity
+        // (server keeps the player/ship parked on disconnect).
+        string key = $"{net.Address}:{net.Port}:{net.PlayerName}".ToLowerInvariant();
+        string safe = string.Concat(key.Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' or ':' ? c : '_'));
+        string dir = ProjectSettings.GlobalizePath("user://Network");
+        string path = Path.Combine(dir, $"reconnect_{safe}.token");
+        try
+        {
+            if (File.Exists(path))
+            {
+                string text = File.ReadAllText(path).Trim();
+                if (Guid.TryParse(text, out var existing) && existing != Guid.Empty)
+                    return existing;
+            }
+            Directory.CreateDirectory(dir);
+            var created = Guid.NewGuid();
+            File.WriteAllText(path, created.ToString("N"));
+            return created;
+        }
+        catch
+        {
+            // Fallback: session-only token (server-side name reclaim still prevents duplicates).
+            return Guid.NewGuid();
+        }
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = false)]

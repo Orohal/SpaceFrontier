@@ -71,6 +71,39 @@ public sealed class SimulationWorld
         FactionEconomy = new FactionEconomyService(Diplomacy);
     }
 
+    public void Reset()
+    {
+        lock (_sync)
+        {
+            Players.Clear();
+            Ships.Clear();
+            Combat.Projectiles.Clear();
+            Combat.Explosions.Clear();
+            _events.Clear();
+            _lastCommands.Clear();
+            _lastSequence.Clear();
+            _reconnectTokens.Clear();
+            _tokenExpiry.Clear();
+            Tick = 0;
+            WorldTime = 0;
+            WorldFrozen = false;
+            _fleetSpawnTimer = 0;
+            // Reinitialize station
+            Station.Modules.Clear();
+            Station.Modules.Add(new StationModuleState { Type = ModuleType.CommandCenter });
+            Station.Modules.Add(new StationModuleState { Type = ModuleType.Hangar, Position = new Vector3Like(18f, 0f, 0f) });
+            Station.Modules.Add(new StationModuleState { Type = ModuleType.PowerPlant, Position = new Vector3Like(-18f, 0f, 0f) });
+            Station.RecalculateCapacity();
+            // Reset resources
+            Resources.Alloy = 2500;
+            Resources.Crystal = 400;
+            Resources.Fuel = 1200;
+            Resources.EnergyCells = 600;
+            Resources.ResearchData = 120;
+            HostPlayerId = default;
+        }
+    }
+
     public EntityId HostPlayerId { get; private set; }
 
     public JoinResponse TryJoin(long peerId, string name, Guid reconnectToken)
@@ -101,6 +134,36 @@ public sealed class SimulationWorld
 
             if (reconnectToken == Guid.Empty)
                 return new JoinResponse(false, peerId, "", "Ungueltiges Sitzungstoken", Players.Count);
+
+            // Fallback: if the client lost its token (new session/install), reclaim an existing
+            // disconnected player with the same name instead of creating a duplicate.
+            string normalizedName = string.IsNullOrWhiteSpace(name) ? "" : name.Trim();
+            if (!string.IsNullOrEmpty(normalizedName))
+            {
+                var reclaim = Players.Values.FirstOrDefault(p =>
+                    !p.Connected && string.Equals(p.Name, normalizedName, StringComparison.OrdinalIgnoreCase));
+                if (reclaim is not null)
+                {
+                    // Remove old token mapping so the stale token cannot hijack this player later.
+                    string oldTokenKey = reclaim.ReconnectToken.ToString();
+                    _reconnectTokens.Remove(oldTokenKey);
+                    _tokenExpiry.Remove(oldTokenKey);
+
+                    reclaim.PeerId = peerId;
+                    reclaim.Connected = true;
+                    reclaim.LastSeen = DateTimeOffset.UtcNow;
+                    reclaim.ReconnectToken = reconnectToken;
+                    _reconnectTokens[tokenKey] = reclaim.Id;
+                    _tokenExpiry[tokenKey] = DateTimeOffset.UtcNow + SessionTokenLifetime;
+                    _events.Add($"PlayerReconnected:{reclaim.Name}");
+                    return new JoinResponse(true, peerId, reclaim.Id.ToString(), "Wiederverbindung", Players.Count);
+                }
+            }
+
+            // Reject duplicate names: if a player with this name is already connected, reject.
+            if (Players.Values.Any(p => p.Connected && string.Equals(p.Name, normalizedName, StringComparison.OrdinalIgnoreCase)))
+                return new JoinResponse(false, peerId, "", $"Spielername '{normalizedName}' ist bereits vergeben", Players.Count);
+
             if (Players.Count >= MaxPlayers)
                 return new JoinResponse(false, peerId, "", "Maximale Spieleranzahl (10) erreicht", Players.Count);
 
@@ -413,6 +476,9 @@ public sealed class SimulationWorld
             Players.Clear();
             foreach (var p in snapshot.Players)
             {
+                // No network peers are connected right after a world load.
+                p.Connected = false;
+                p.PeerId = 0;
                 Players[p.Id] = p;
                 Permissions.SetRole(p.Id, p.Role);
                 _reconnectTokens[p.ReconnectToken.ToString()] = p.Id;

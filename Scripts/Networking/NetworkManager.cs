@@ -79,6 +79,7 @@ public partial class NetworkManager : Node
     public bool StartNewGame(int port, string playerName)
     {
         Persistence.DeleteSave();
+        World.Reset();
         Port = Mathf.Clamp(port, 1024, 65535);
         PlayerName = string.IsNullOrWhiteSpace(playerName) ? "Host" : playerName.Trim();
         if (!Host.Start(Port, PlayerName, loadSavedWorld: false))

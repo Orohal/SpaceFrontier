@@ -4,7 +4,7 @@
     "servers": {
       "ai-game-developer": {
         "type": "remote",
-        "enabled": true,
+        "enabled": false,
         "url": "http://localhost:29293/mcp/p/9d883c0a"
       }
     }
