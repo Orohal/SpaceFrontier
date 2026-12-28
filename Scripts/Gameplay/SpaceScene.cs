@@ -105,6 +105,8 @@ public partial class SpaceScene : Node3D
     private void SubmitFlightInput(ShipState? local)
     {
         if (local is null) return;
+        // Don't process ship input when interacting with UI elements.
+        if (GetViewport()?.GuiGetHoveredControl() != null) return;
         float thrust = (Input.IsActionPressed("ship_thrust_forward") ? 1f : 0f)
                      - (Input.IsActionPressed("ship_thrust_back") ? 1f : 0f);
         Vec3 strafe = new(
@@ -116,7 +118,7 @@ public partial class SpaceScene : Node3D
             (Input.IsActionPressed("ship_yaw_right") ? 1f : 0f) - (Input.IsActionPressed("ship_yaw_left") ? 1f : 0f),
             (Input.IsActionPressed("ship_roll_right") ? 1f : 0f) - (Input.IsActionPressed("ship_roll_left") ? 1f : 0f));
         bool boost = Input.IsActionPressed("ship_boost");
-        bool fire = Input.IsActionPressed("ship_fire");
+        bool fire = Input.IsActionPressed("ship_fire") && GetViewport()?.GuiGetHoveredControl() == null;
 
         var cmd = _net.Replication.CreateLocalCommand(thrust, strafe, rotation, boost, fire, _targetId);
         _net.Replication.SubmitLocalCommand(cmd);
