@@ -8,6 +8,7 @@ namespace SpaceFrontier.Gameplay;
 /// </summary>
 public partial class PlayerAvatar : Node3D
 {
+    /// <summary>Fixed world calibration size in meters. NEVER scale the avatar; scale the environment instead.</summary>
     public const float HeightMeters = 1.80f;
 
     private Node3D? _leftArm;
@@ -21,6 +22,8 @@ public partial class PlayerAvatar : Node3D
 
     public override void _Ready()
     {
+        // Calibration invariant: avatar must always remain unscaled at exactly 1.80 m.
+        Scale = Vector3.One;
         _leftArm = GetNodeOrNull<Node3D>("LeftArm");
         _rightArm = GetNodeOrNull<Node3D>("RightArm");
         _leftLeg = GetNodeOrNull<Node3D>("LeftLeg");

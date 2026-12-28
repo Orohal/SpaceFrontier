@@ -27,6 +27,8 @@ public partial class SpaceScene : Node3D
     private long _lastDeltaTick;
     private long _ackedSeq;
     private ShipState? _predictedLocalShip;
+    private Node3D? _avatarNode;
+    private bool _pendingAvatarToggle;
 
     public override void _Ready()
     {
@@ -74,6 +76,7 @@ public partial class SpaceScene : Node3D
             _mousePitch -= motion.Relative.Y * 0.003f;
             _mousePitch = Mathf.Clamp(_mousePitch, -1.2f, 1.2f);
         }
+        if (@event.IsActionPressed("toggle_avatar")) _pendingAvatarToggle = true;
         if (@event.IsActionPressed("toggle_build")) _hud.ToggleBuildPanel();
         if (@event.IsActionPressed("toggle_console")) _hud.ToggleConsole();
         if (@event.IsActionPressed("ui_cancel"))
@@ -113,7 +116,8 @@ public partial class SpaceScene : Node3D
         _camera.TargetShipId = _targetId;
         _camera.UpdateCamera(local, FindTarget(), delta);
         if (local is not null && _shipViews.TryGetValue(local.Id, out var localView))
-            localView.SetCockpitMode(_camera.Mode == CameraMode.Cockpit);
+            localView.SetCockpitMode(_camera.Mode == CameraMode.Cockpit || _net.World.Players.GetValueOrDefault(_net.LocalPlayerId)?.AvatarActive == true);
+        SyncAvatar(local);
 
         _hudTimer += delta;
         if (_hudTimer >= 0.1)
@@ -156,8 +160,34 @@ public partial class SpaceScene : Node3D
         bool boost = Input.IsActionPressed("ship_boost");
         bool fire = Input.IsActionPressed("ship_fire") && GetViewport()?.GuiGetHoveredControl() == null;
 
+        var localPlayer = _net.World.Players.GetValueOrDefault(_net.LocalPlayerId);
+        bool avatarControl = localPlayer?.AvatarActive == true;
         var cmd = _net.Replication.CreateLocalCommand(thrust, strafe, rotation, boost, fire, _targetId);
+        cmd.AvatarControl = avatarControl;
+        cmd.ToggleAvatar = _pendingAvatarToggle;
+        _pendingAvatarToggle = false;
         _net.Replication.SubmitLocalCommand(cmd);
+    }
+
+    private void SyncAvatar(ShipState? ship)
+    {
+        var player = _net.World.Players.GetValueOrDefault(_net.LocalPlayerId);
+        if (player is null || !player.HasAvatar || !player.AvatarActive || ship is null)
+        {
+            if (_avatarNode != null) _avatarNode.Visible = false;
+            return;
+        }
+        if (_avatarNode is null)
+        {
+            var scene = ResourceLoader.Load<PackedScene>("res://Scenes/Player/PlayerAvatar.tscn");
+            if (scene is null) return;
+            _avatarNode = scene.Instantiate<Node3D>();
+            AddChild(_avatarNode);
+        }
+        _avatarNode.Visible = true;
+        _avatarNode.Position = new Godot.Vector3(player.AvatarPosition.X, player.AvatarPosition.Y, player.AvatarPosition.Z);
+        _avatarNode.Quaternion = new Godot.Quaternion(player.AvatarOrientation.X, player.AvatarOrientation.Y,
+            player.AvatarOrientation.Z, player.AvatarOrientation.W);
     }
 
     private ShipState? GetLocalShip()

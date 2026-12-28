@@ -296,9 +296,36 @@ public sealed class SimulationWorld
                 }
                 _lastSequence[playerId] = command.Sequence;
                 _lastCommands[playerId] = command;
-                ship.WantsFire = command.Fire;
-                ship.TargetId = command.TargetId;
-                ShipPhysics.Integrate(ship, command, dt);
+                if (command.ToggleAvatar && player.HasAvatar)
+                {
+                    player.AvatarActive = !player.AvatarActive;
+                    if (player.AvatarActive)
+                        player.AvatarPosition = ship.Position + SpaceMath.Rotate(new Vector3(0f, 0.90f, 0f), ship.Orientation);
+                    _events.Add($"AvatarToggled:{player.Name}:{player.AvatarActive}");
+                }
+                if (player.AvatarActive && player.HasAvatar)
+                {
+                    // Avatar walks inside the enlarged hull, relative to ship orientation.
+                    const float walkSpeed = 3.0f;
+                    Vector3 localMove = new Vector3(command.Strafe.X, 0f, -command.Thrust) * walkSpeed * dt;
+                    Vector3 worldMove = SpaceMath.Rotate(localMove, ship.Orientation);
+                    player.AvatarPosition += worldMove;
+                    // Clamp avatar to ship interior (approx 5m x 2.2m x 6m around ship center).
+                    Vector3 rel = SpaceMath.RotateInverse(player.AvatarPosition - ship.Position, ship.Orientation);
+                    rel = new Vector3(
+                        SpaceMath.Clamp(rel.X, -1.05f, 1.05f),
+                        0.90f,
+                        SpaceMath.Clamp(rel.Z, -1.65f, 1.35f));
+                    player.AvatarPosition = ship.Position + SpaceMath.Rotate(rel, ship.Orientation);
+                    player.AvatarOrientation = ship.Orientation * SpaceMath.FromEulerDegrees(0f, -command.Rotation.Y * 90f * dt, 0f);
+                    ship.WantsFire = false;
+                }
+                else
+                {
+                    ship.WantsFire = command.Fire;
+                    ship.TargetId = command.TargetId;
+                    ShipPhysics.Integrate(ship, command, dt);
+                }
             }
 
             // AI commands

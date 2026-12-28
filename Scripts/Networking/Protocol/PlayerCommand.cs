@@ -18,6 +18,9 @@ public sealed record PlayerCommand
     public bool Boost { get; set; }
     public bool Fire { get; set; }
     public EntityId? TargetId { get; set; }
+    /// <summary>When true, inputs steer the 1.80 m avatar inside the ship rather than the ship itself.</summary>
+    public bool AvatarControl { get; set; }
+    public bool ToggleAvatar { get; set; }
 
     public static PlayerCommand Empty { get; } = new();
 
@@ -43,7 +46,9 @@ public sealed record PlayerCommand
             Rotation = rotation,
             Boost = Boost,
             Fire = Fire,
-            TargetId = TargetId
+            TargetId = TargetId,
+            AvatarControl = AvatarControl,
+            ToggleAvatar = ToggleAvatar
         };
     }
 }

@@ -21,6 +21,8 @@ public static class NetworkCodec
         WriteVec3(w, c.Rotation);
         w.Write(c.Boost);
         w.Write(c.Fire);
+        w.Write(c.AvatarControl);
+        w.Write(c.ToggleAvatar);
         w.Write(c.TargetId.HasValue);
         if (c.TargetId.HasValue) w.Write(c.TargetId.Value.Value.ToByteArray());
         return ms.ToArray();
@@ -38,7 +40,9 @@ public static class NetworkCodec
             Strafe = ReadVec3(r),
             Rotation = ReadVec3(r),
             Boost = r.ReadBoolean(),
-            Fire = r.ReadBoolean()
+            Fire = r.ReadBoolean(),
+            AvatarControl = r.ReadBoolean(),
+            ToggleAvatar = r.ReadBoolean()
         };
         if (r.ReadBoolean()) c.TargetId = new EntityId(new Guid(r.ReadBytes(16)));
         return c;

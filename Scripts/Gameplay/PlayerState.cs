@@ -10,6 +10,11 @@ public sealed class PlayerState
     public long PeerId { get; set; }
     public Role Role { get; set; } = Role.CrewMember;
     public EntityId ActiveShipId { get; set; }
+    /// <summary>True when the player controls the 1.80 m avatar inside the ship instead of piloting.</summary>
+    public bool AvatarActive { get; set; }
+    public System.Numerics.Vector3 AvatarPosition { get; set; }
+    public System.Numerics.Quaternion AvatarOrientation { get; set; } = System.Numerics.Quaternion.Identity;
+    public bool HasAvatar { get; set; } = true;
     public int Kills { get; set; }
     public int MissionsCompleted { get; set; }
     public Guid ReconnectToken { get; set; } = Guid.NewGuid();
