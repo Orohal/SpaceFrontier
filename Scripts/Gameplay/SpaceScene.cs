@@ -146,17 +146,22 @@ public partial class SpaceScene : Node3D
     private void SubmitFlightInput(ShipState? local)
     {
         if (local is null) return;
-        // Always submit an avatar toggle even when the mouse hovers over UI.
-        if (_pendingAvatarToggle)
+        // Consume toggle once; only ONE command per frame (ConsumeCommands keeps last per player).
+        bool toggleAvatar = _pendingAvatarToggle;
+        _pendingAvatarToggle = false;
+
+        // Don't process movement input when interacting with UI elements, but still send toggle.
+        if (GetViewport()?.GuiGetHoveredControl() != null)
         {
-            var toggleCmd = _net.Replication.CreateLocalCommand(0f, Vec3.Zero, Vec3.Zero, false, false, _targetId);
-            toggleCmd.ToggleAvatar = true;
-            toggleCmd.AvatarControl = GetLocalAvatar() is not null;
-            _net.Replication.SubmitLocalCommand(toggleCmd);
-            _pendingAvatarToggle = false;
+            if (toggleAvatar)
+            {
+                var uiCmd = _net.Replication.CreateLocalCommand(0f, Vec3.Zero, Vec3.Zero, false, false, _targetId);
+                uiCmd.ToggleAvatar = true;
+                uiCmd.AvatarControl = GetLocalAvatar() is not null;
+                _net.Replication.SubmitLocalCommand(uiCmd);
+            }
+            return;
         }
-        // Don't process ship input when interacting with UI elements.
-        if (GetViewport()?.GuiGetHoveredControl() != null) return;
         float thrust = (Input.IsActionPressed("ship_thrust_forward") ? 1f : 0f)
                      - (Input.IsActionPressed("ship_thrust_back") ? 1f : 0f);
         Vec3 strafe = new(
@@ -187,6 +192,7 @@ public partial class SpaceScene : Node3D
         bool avatarControl = GetLocalAvatar() is not null;
         var cmd = _net.Replication.CreateLocalCommand(thrust, strafe, rotation, boost, fire, _targetId);
         cmd.AvatarControl = avatarControl;
+        cmd.ToggleAvatar = toggleAvatar;
         _net.Replication.SubmitLocalCommand(cmd);
     }
 

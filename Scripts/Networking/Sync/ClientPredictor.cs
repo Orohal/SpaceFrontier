@@ -35,7 +35,8 @@ public sealed class ClientPredictor
 
         var predicted = CloneShip(authoritativeShip);
         foreach (var (_, command) in _pending)
-            ShipPhysics.Integrate(predicted, command, dt);
+            if (!command.AvatarControl)
+                ShipPhysics.Integrate(predicted, command, dt);
     }
 
     public ShipState Predict(ShipState authoritativeShip, long ackedSequence, float dt)
@@ -44,7 +45,8 @@ public sealed class ClientPredictor
         _pending.RemoveAll(p => p.Sequence <= _lastAckedSequence);
         var predicted = CloneShip(authoritativeShip);
         foreach (var (_, command) in _pending)
-            ShipPhysics.Integrate(predicted, command, dt);
+            if (!command.AvatarControl)
+                ShipPhysics.Integrate(predicted, command, dt);
         return predicted;
     }
 

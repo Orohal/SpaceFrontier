@@ -300,7 +300,12 @@ public sealed class SimulationWorld
                 {
                     player.AvatarActive = !player.AvatarActive;
                     if (player.AvatarActive)
+                    {
+                        // Park the ship so avatar movement cannot be mistaken for ship flight.
+                        ship.Velocity = Vector3.Zero;
+                        ship.AngularVelocity = Vector3.Zero;
                         player.AvatarPosition = ship.Position + SpaceMath.Rotate(new Vector3(0f, 0.90f, 0f), ship.Orientation);
+                    }
                     _events.Add($"AvatarToggled:{player.Name}:{player.AvatarActive}");
                 }
                 if (player.AvatarActive && player.HasAvatar)
@@ -318,6 +323,8 @@ public sealed class SimulationWorld
                         SpaceMath.Clamp(rel.Z, -1.65f, 1.35f));
                     player.AvatarPosition = ship.Position + SpaceMath.Rotate(rel, ship.Orientation);
                     player.AvatarOrientation = ship.Orientation * SpaceMath.FromEulerDegrees(0f, -command.Rotation.Y * 90f * dt, 0f);
+                    ship.Velocity = Vector3.Zero;
+                    ship.AngularVelocity = Vector3.Zero;
                     ship.WantsFire = false;
                 }
                 else

@@ -72,4 +72,31 @@ public sealed class PlayerAvatarTests
         Assert.True(decoded.ToggleAvatar);
         Assert.Equal(0.5f, decoded.Thrust);
     }
+
+    [Fact]
+    public void AvatarInput_DoesNotMoveShip()
+    {
+        var world = new SimulationWorld();
+        var playerId = EntityId.Parse(world.TryJoin(1, "Dieter", Guid.NewGuid()).PlayerId);
+        var ship = world.GetPlayerShip(playerId)!;
+        var startShipPos = ship.Position;
+
+        world.Step(0.05f, new Dictionary<EntityId, PlayerCommand>
+        {
+            [playerId] = new PlayerCommand { Sequence = 1, ToggleAvatar = true, Thrust = 1f }
+        });
+        // Ship may have moved on toggle tick before parking; record after toggle.
+        var parkedShipPos = ship.Position;
+        var avatarStart = world.Players[playerId].AvatarPosition;
+
+        for (int i = 0; i < 40; i++)
+            world.Step(0.05f, new Dictionary<EntityId, PlayerCommand>
+            {
+                [playerId] = new PlayerCommand { Sequence = i + 2, Thrust = 1f, Strafe = new Vector3(1f, 0f, 0f), AvatarControl = true }
+            });
+
+        Assert.Equal(parkedShipPos, ship.Position);
+        Assert.Equal(Vector3.Zero, ship.Velocity);
+        Assert.NotEqual(avatarStart, world.Players[playerId].AvatarPosition);
+    }
 }
