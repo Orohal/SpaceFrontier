@@ -1,0 +1,9 @@
+{
+  "mcp": {
+    "ai-game-developer": {
+      "type": "remote",
+      "enabled": true,
+      "url": "https://ai-game.dev/mcp/p/9d883c0a"
+    }
+  }
+}

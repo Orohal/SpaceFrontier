@@ -125,6 +125,14 @@ public sealed record ShipDefinition(
         WeaponDefinition.MissileBattery, "res://Scenes/Ships/Fighter.tscn",
         240, 45, 14f);
 
+    public static ShipDefinition Fighter02 { get; } = new(
+        "fighter_02", ShipClass.Fighter, "Fighter-02",
+        2.5f, 50f, 100f, 1.8f, 55f,
+        2.0f, 1.8f, 2.3f, 0.33f, 2.9f, 150f,
+        95f, 60f, 6f, 105f, 15f,
+        WeaponDefinition.LaserPulse, "res://Scenes/Ships/Fighter_02.tscn",
+        130, 20, 9f);
+
     public static IReadOnlyDictionary<string, ShipDefinition> Catalog { get; } =
         new Dictionary<string, ShipDefinition>(StringComparer.OrdinalIgnoreCase)
         {
@@ -140,5 +148,6 @@ public sealed record ShipDefinition(
             [SupplyShip.Id] = SupplyShip,
             [ResearchShip.Id] = ResearchShip,
             [Transporter.Id] = Transporter,
+            [Fighter02.Id] = Fighter02,
         };
 }

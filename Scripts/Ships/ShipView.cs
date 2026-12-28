@@ -16,6 +16,31 @@ public partial class ShipView : Node3D
         var view = new ShipView { ShipId = ship.Id, Name = $"Ship_{ship.Id}" };
         float scale = Mathf.Clamp(def.Radius / 2.4f, 0.85f, 7f);
 
+        // Try to load actual 3D model from ModelPath.
+        if (!string.IsNullOrEmpty(def.ModelPath) && ResourceLoader.Exists(def.ModelPath))
+        {
+            var packed = ResourceLoader.Load<PackedScene>(def.ModelPath);
+            if (packed != null)
+            {
+                var model = packed.Instantiate<Node3D>();
+                model.Scale = Godot.Vector3.One * scale;
+                view.AddChild(model);
+                // Add engine glow
+                var engineGlow = new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.3f, Height = 0.6f } };
+                engineGlow.Position = new Godot.Vector3(0f, 0f, 2.3f * scale);
+                engineGlow.Scale = Godot.Vector3.One * scale;
+                engineGlow.MaterialOverride = new StandardMaterial3D
+                {
+                    AlbedoColor = new Color(0.25f, 0.9f, 1f),
+                    EmissionEnabled = true,
+                    Emission = new Color(0.25f, 0.9f, 1f) * 2f,
+                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded
+                };
+                view.AddChild(engineGlow);
+                return view;
+            }
+        }
+
         var hull = new MeshInstance3D { Mesh = new BoxMesh { Size = new Godot.Vector3(1.8f, 0.6f, 4.2f) } };
         hull.MaterialOverride = new StandardMaterial3D
         {
