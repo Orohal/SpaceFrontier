@@ -62,9 +62,9 @@ public partial class CameraController : Camera3D
             var avatarBasis = new Basis(AvatarOrientation ?? Godot.Quaternion.Identity);
             var avatarPos = AvatarPosition.Value;
             var avatarUp = avatarBasis.Y;
-            // Third-person follow behind the 1.80 m avatar inside the ship.
-            GlobalPosition = avatarPos - avatarBasis.Z * 1.35f + avatarUp * 1.65f;
-            LookAt(avatarPos + avatarUp * 1.30f, avatarUp);
+            // Third-person follow BEHIND the 1.80 m avatar, looking forward through the cockpit window.
+            GlobalPosition = avatarPos + avatarBasis.Z * 1.35f + avatarUp * 1.65f;
+            LookAt(avatarPos - avatarBasis.Z * 1.50f + avatarUp * 1.30f, avatarUp);
             return;
         }
         switch (Mode)
