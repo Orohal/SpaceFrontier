@@ -34,8 +34,8 @@ public partial class MainMenu : Control
         }
 
         _net.SessionEnded += () => { _joinButton.Disabled = false; UpdateLobby(); };
-        _net.StatusChanged += s => _status.Text = s;
-        _net.Events.EventPublished += _ => CallDeferred(nameof(UpdateLobby));
+        _net.StatusChanged += s => { if (IsInstanceValid(_status)) _status.Text = s; };
+        _net.Events.EventPublished += _ => { if (IsInstanceValid(this)) CallDeferred(nameof(UpdateLobby)); };
 
         var bg = new ColorRect
         {
@@ -150,9 +150,20 @@ public partial class MainMenu : Control
         SceneManager.Open(SceneManager.SpaceScene);
     }
 
+    public override void _ExitTree()
+    {
+        if (_net != null)
+        {
+            _net.SessionEnded -= () => { _joinButton.Disabled = false; UpdateLobby(); };
+            _net.StatusChanged -= s => _status.Text = s;
+            _net.Events.EventPublished -= _ => CallDeferred(nameof(UpdateLobby));
+        }
+        base._ExitTree();
+    }
+
     private void UpdateLobby()
     {
-        if (!IsInsideTree()) return;
+        if (!IsInstanceValid(this) || !IsInsideTree()) return;
         var list = _net.Players.Lobby;
         _lobby.Text = list.Count == 0
             ? "Lobby: keine Spieler"

@@ -238,6 +238,13 @@ public partial class SpaceScene : Node3D
             if (projectiles.All(p => p.Id != id)) { mesh.QueueFree(); _projectileViews.Remove(id); }
     }
 
+    public override void _ExitTree()
+    {
+        if (_net != null && _net.Events != null)
+            _net.Events.EventPublished -= OnWorldEvent;
+        base._ExitTree();
+    }
+
     private void OnWorldEvent(string message)
     {
         if (message.StartsWith("ShipDestroyed:") && _targetId is not null && message.Contains(_targetId.Value.ToString()))
