@@ -20,6 +20,8 @@ public partial class SpaceScene : Node3D
     private readonly Dictionary<EntityId, MeshInstance3D> _projectileViews = [];
     private EntityId? _targetId;
     private bool _mouseFlight;
+    private float _mousePitch;
+    private float _mouseYaw;
     private double _hudTimer;
     private long _lastDeltaTick;
     private long _ackedSeq;
@@ -62,6 +64,12 @@ public partial class SpaceScene : Node3D
         {
             _mouseFlight = !_mouseFlight;
             Input.MouseMode = _mouseFlight ? Input.MouseModeEnum.Captured : Input.MouseModeEnum.Visible;
+        }
+        if (_mouseFlight && @event is InputEventMouseMotion motion)
+        {
+            _mouseYaw -= motion.Relative.X * 0.003f;
+            _mousePitch -= motion.Relative.Y * 0.003f;
+            _mousePitch = Mathf.Clamp(_mousePitch, -1.2f, 1.2f);
         }
         if (@event.IsActionPressed("toggle_build")) _hud.ToggleBuildPanel();
         if (@event.IsActionPressed("ui_cancel"))
@@ -122,12 +130,12 @@ public partial class SpaceScene : Node3D
         Vec3 rotation;
         if (_mouseFlight)
         {
-            // Mouse movement controls pitch/yaw
-            var mouseDelta = Input.GetLastMouseVelocity();
             rotation = new Vec3(
-                Mathf.Clamp(mouseDelta.Y * 0.002f, -1f, 1f),
-                Mathf.Clamp(-mouseDelta.X * 0.002f, -1f, 1f),
+                Mathf.Clamp(_mousePitch, -1f, 1f),
+                Mathf.Clamp(_mouseYaw, -1f, 1f),
                 (Input.IsActionPressed("ship_roll_right") ? 1f : 0f) - (Input.IsActionPressed("ship_roll_left") ? 1f : 0f));
+            _mousePitch *= 0.85f;
+            _mouseYaw *= 0.85f;
         }
         else
         {
