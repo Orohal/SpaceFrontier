@@ -37,19 +37,33 @@ public partial class PersistenceManager : Node
         return true;
     }
 
+    private readonly object _saveLock = new();
+
     public void SaveNow(string reason)
     {
-        var net = GetParent<NetworkManager>();
-        if (!Multiplayer.IsServer() || !net.InSession) return;
+        if (!Monitor.TryEnter(_saveLock)) return;
         try
         {
-            Database.Save(net.World.CreateSnapshot());
-            net.Events.Publish($"Saved:{reason}");
+            var net = GetParent<NetworkManager>();
+            if (!Multiplayer.IsServer() || !net.InSession) return;
+            try
+            {
+                Database.Save(net.World.CreateSnapshot());
+                net.Events.Publish($"Saved:{reason}");
+            }
+            catch (Exception ex)
+            {
+                string detail = ex.GetType().Name + ": " + ex.Message;
+                if (ex.InnerException != null)
+                    detail += " -> " + ex.InnerException.GetType().Name + ": " + ex.InnerException.Message;
+                GD.PrintErr($"Speichern fehlgeschlagen ({reason}): {detail}");
+                GD.PrintErr($"Stack: {ex.StackTrace}");
+                net.SetStatus($"Speicherfehler: {detail}");
+            }
         }
-        catch (Exception ex)
+        finally
         {
-            GD.PrintErr($"Speichern fehlgeschlagen ({reason}): {ex.Message}");
-            net.SetStatus($"Speicherfehler: {ex.Message}");
+            Monitor.Exit(_saveLock);
         }
     }
 

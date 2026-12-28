@@ -59,10 +59,26 @@ public sealed class WorldDatabase : IDisposable
             if (!string.Equals(integrity, "ok", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException($"SQLite integrity check failed: {integrity}");
         }
+        // Ensure SQLite releases file handles before we move/copy.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
 
         if (File.Exists(_path))
             CreateBackup();
-        Promote(tmp);
+        // Retry promote in case of transient file locks on Windows.
+        for (int attempt = 0; attempt < 5; attempt++)
+        {
+            try
+            {
+                Promote(tmp);
+                return;
+            }
+            catch (IOException)
+            {
+                if (attempt == 4) throw;
+                Thread.Sleep(50 * (attempt + 1));
+            }
+        }
     }
 
     public WorldSnapshot Load()
