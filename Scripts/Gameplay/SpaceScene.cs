@@ -75,6 +75,7 @@ public partial class SpaceScene : Node3D
             _mousePitch = Mathf.Clamp(_mousePitch, -1.2f, 1.2f);
         }
         if (@event.IsActionPressed("toggle_build")) _hud.ToggleBuildPanel();
+        if (@event.IsActionPressed("toggle_console")) _hud.ToggleConsole();
         if (@event.IsActionPressed("ui_cancel"))
         {
             _mouseFlight = false;

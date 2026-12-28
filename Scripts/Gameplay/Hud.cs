@@ -19,6 +19,10 @@ public partial class Hud : Control
     private readonly List<string> _log = [];
     private PanelContainer? _buildPanel;
     private bool _buildVisible;
+    private PanelContainer? _consolePanel;
+    private bool _consoleVisible;
+    private readonly List<string> _consoleLog = [];
+    private RichTextLabel? _consoleLabel;
 
     public Hud(NetworkManager net)
     {
@@ -68,6 +72,8 @@ public partial class Hud : Control
         _net.Events.EventPublished += PushMessage;
         _buildPanel = BuildStationPanel();
         AddChild(_buildPanel);
+        _consolePanel = BuildConsolePanel();
+        AddChild(_consolePanel);
     }
 
     public void PushMessage(string message)
@@ -75,6 +81,15 @@ public partial class Hud : Control
         _log.Add(message);
         if (_log.Count > 6) _log.RemoveAt(0);
         if (IsInsideTree()) _messages.Text = string.Join("\n", _log);
+        _consoleLog.Add($"[{DateTime.Now:HH:mm:ss}] {message}");
+        if (_consoleLog.Count > 100) _consoleLog.RemoveAt(0);
+        if (IsInsideTree() && _consoleLabel != null) _consoleLabel.Text = string.Join("\n", _consoleLog);
+    }
+
+    public void ToggleConsole()
+    {
+        _consoleVisible = !_consoleVisible;
+        if (_consolePanel != null) _consolePanel.Visible = _consoleVisible;
     }
 
     public void ToggleBuildPanel()
@@ -97,6 +112,24 @@ public partial class Hud : Control
         _resources.Text = $"Gemeinsame Ressourcen: Legierung {r.Alloy} · Kristall {r.Crystal} · Treibstoff {r.Fuel} · Zellen {r.EnergyCells} · Forschung {r.ResearchData} | Energie {world.Station.PowerUsed:F0}/{world.Station.PowerCapacity:F0}";
         _lobby.Text = $"Besatzung ({world.Players.Count}/{SimulationWorld.MaxPlayers}):\n" +
             string.Join("\n", world.Players.Values.Select(p => $"  • {p.Name} [{(int)p.Role}]"));
+    }
+
+    private PanelContainer BuildConsolePanel()
+    {
+        var panel = new PanelContainer();
+        panel.SetAnchorsPreset(LayoutPreset.FullRect);
+        panel.OffsetLeft = 20; panel.OffsetTop = 60; panel.OffsetRight = -20; panel.OffsetBottom = -20;
+        panel.Visible = false;
+        var scroll = new ScrollContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        _consoleLabel = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = true };
+        _consoleLabel.SetAnchorsPreset(LayoutPreset.FullRect);
+        scroll.AddChild(_consoleLabel);
+        panel.AddChild(scroll);
+        _consoleLog.Add("[Console] F3 = Console ein/aus");
+        _consoleLog.Add("[Console] B = Stationsbau | K = Sektor-Karte");
+        _consoleLog.Add("[Console] Tab = Kamera | T = Ziel | M = Mouse-Flight");
+        _consoleLabel.Text = string.Join("\n", _consoleLog);
+        return panel;
     }
 
     private PanelContainer BuildStationPanel()
