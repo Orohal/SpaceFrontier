@@ -5,6 +5,57 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_6albw"]
 size = Vector3(2.5, 1, 4)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6albw"]
+albedo_color = Color(0.15, 0.18, 0.22, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_000kg"]
+size = Vector3(0.05, 0.8, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y2r03"]
+albedo_color = Color(0.15, 0.18, 0.22, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_kyx6m"]
+size = Vector3(0.05, 0.8, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oew4s"]
+albedo_color = Color(0.12, 0.15, 0.2, 1)
+metallic = 0.5
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_4rpjj"]
+size = Vector3(1.2, 0.05, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0x1ig"]
+albedo_color = Color(0.12, 0.15, 0.2, 1)
+metallic = 0.5
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_uo5mw"]
+size = Vector3(1.2, 0.05, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mebdj"]
+albedo_color = Color(0.08, 0.12, 0.18, 1)
+metallic = 0.3
+roughness = 0.6
+emission_enabled = true
+emission = Color(0.1, 0.3, 0.6, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_e8jv1"]
+size = Vector3(1.2, 0.8, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qcofn"]
+albedo_color = Color(0.1, 0.12, 0.18, 1)
+metallic = 0.7
+roughness = 0.3
+
+[sub_resource type="BoxMesh" id="BoxMesh_f7fwv"]
+size = Vector3(1.2, 0.8, 0.05)
+
 [node name="Fighter_02" type="Node3D" unique_id=1934919816]
 
 [node name="Model" parent="." unique_id=505200812 instance=ExtResource("1_fighter")]
@@ -15,3 +66,62 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
 
 [node name="Collider" type="CollisionShape3D" parent="." unique_id=729535096]
 shape = SubResource("BoxShape3D_6albw")
+
+[node name="Cockpit" type="Node3D" parent="." unique_id=1515365672]
+
+[node name="LeftPanel" type="MeshInstance3D" parent="Cockpit" unique_id=2075743426]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.2, -0.3)
+material_override = SubResource("StandardMaterial3D_6albw")
+mesh = SubResource("BoxMesh_000kg")
+
+[node name="RightPanel" type="MeshInstance3D" parent="Cockpit" unique_id=868993336]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.2, -0.3)
+material_override = SubResource("StandardMaterial3D_y2r03")
+mesh = SubResource("BoxMesh_kyx6m")
+
+[node name="TopPanel" type="MeshInstance3D" parent="Cockpit" unique_id=1493898925]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.3)
+material_override = SubResource("StandardMaterial3D_oew4s")
+mesh = SubResource("BoxMesh_4rpjj")
+
+[node name="BottomPanel" type="MeshInstance3D" parent="Cockpit" unique_id=126973257]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -0.3)
+material_override = SubResource("StandardMaterial3D_0x1ig")
+mesh = SubResource("BoxMesh_uo5mw")
+
+[node name="FrontPanel" type="MeshInstance3D" parent="Cockpit" unique_id=1829279320]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -0.6)
+material_override = SubResource("StandardMaterial3D_mebdj")
+mesh = SubResource("BoxMesh_e8jv1")
+
+[node name="RearPanel" type="MeshInstance3D" parent="Cockpit" unique_id=128644524]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+material_override = SubResource("StandardMaterial3D_qcofn")
+mesh = SubResource("BoxMesh_f7fwv")
+
+[node name="CockpitLight" type="OmniLight3D" parent="Cockpit" unique_id=1863170785]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -0.3)
+light_color = Color(0.4, 0.7, 1, 1)
+light_energy = 2.0
+omni_range = 3.0
+
+[node name="SpeedLabel" type="Label3D" parent="Cockpit" unique_id=1183374747]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -0.55)
+billboard = 2
+modulate = Color(0.2, 1, 0.6, 1)
+text = "SPEED 000"
+font_size = 24
+
+[node name="ShieldLabel" type="Label3D" parent="Cockpit" unique_id=1800512966]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.45, -0.55)
+billboard = 2
+modulate = Color(0.3, 0.8, 1, 1)
+text = "SHIELD 100%"
+font_size = 20
+
+[node name="TargetLabel" type="Label3D" parent="Cockpit" unique_id=2082491068]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.45, -0.55)
+billboard = 2
+modulate = Color(1, 0.6, 0.2, 1)
+text = "NO TARGET"
+font_size = 18
