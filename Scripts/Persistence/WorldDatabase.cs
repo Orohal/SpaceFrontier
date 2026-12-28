@@ -20,12 +20,16 @@ public sealed class WorldDatabase : IDisposable
 
     public string DatabasePath => _path;
 
-    public WorldDatabase(string path, int maxBackups = 5)
+    public int Slot { get; }
+    public WorldDatabase(string path, int slot = 1, int maxBackups = 5)
     {
-        _path = Path.GetFullPath(path);
-        _backupDir = Path.Combine(Path.GetDirectoryName(_path)!, "Backups");
+        Slot = Math.Clamp(slot, 1, 5);
+        string dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        string baseName = Path.GetFileNameWithoutExtension(path);
+        _path = Path.Combine(dir, $"{baseName}_slot{Slot}.sqlite");
+        _backupDir = Path.Combine(dir, "Backups", $"slot{Slot}");
         _maxBackups = maxBackups;
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        Directory.CreateDirectory(dir);
         Directory.CreateDirectory(_backupDir);
     }
 

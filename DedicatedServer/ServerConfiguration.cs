@@ -11,6 +11,7 @@ public sealed class ServerConfiguration
     public int MaxPlayers { get; set; } = 10;
     public int TickRate { get; set; } = 20;
     public int AutosaveIntervalSeconds { get; set; } = 60;
+    public int SaveSlot { get; set; } = 1;
     public string DatabasePath { get; set; } = "Database/spacefrontier.db";
     public string BackupDirectory { get; set; } = "Backups";
     public string LogDirectory { get; set; } = "Logs";
@@ -47,6 +48,7 @@ public sealed class ServerConfiguration
                 case "max_players": cfg.MaxPlayers = Math.Clamp(ParseInt(value, cfg.MaxPlayers), 1, 10); break;
                 case "tick_rate": cfg.TickRate = Math.Clamp(ParseInt(value, cfg.TickRate), 5, 60); break;
                 case "autosave_interval": cfg.AutosaveIntervalSeconds = Math.Clamp(ParseInt(value, cfg.AutosaveIntervalSeconds), 10, 3600); break;
+                case "save_slot": cfg.SaveSlot = Math.Clamp(ParseInt(value, cfg.SaveSlot), 1, 5); break;
                 case "database_path": cfg.DatabasePath = value; break;
                 case "backup_directory": cfg.BackupDirectory = value; break;
                 case "log_directory": cfg.LogDirectory = value; break;
@@ -70,6 +72,7 @@ port={Port}
 max_players={MaxPlayers}
 tick_rate={TickRate}
 autosave_interval={AutosaveIntervalSeconds}
+save_slot={SaveSlot}
 database_path={DatabasePath}
 backup_directory={BackupDirectory}
 log_directory={LogDirectory}

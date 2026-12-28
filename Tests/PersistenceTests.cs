@@ -66,12 +66,13 @@ public sealed class PersistenceTests : IDisposable
     public void CorruptDatabase_IsDetectedAndRejected()
     {
         string path = Path.Combine(_dir, "corrupt.sqlite");
-        using (var db = new SpaceFrontier.Persistence.WorldDatabase(path))
-        {
-            db.InitializeEmpty();
-            db.Save(new SimulationWorld().CreateSnapshot());
-        }
-        using (var fs = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.None))
+        using var db = new SpaceFrontier.Persistence.WorldDatabase(path);
+        db.InitializeEmpty();
+        db.Save(new SimulationWorld().CreateSnapshot());
+
+        // Corrupt the actual database file (slot-based path).
+        string actualPath = db.DatabasePath;
+        using (var fs = new FileStream(actualPath, FileMode.Open, FileAccess.Write, FileShare.None))
         {
             fs.Write(new byte[64], 0, 64);
             fs.Flush(flushToDisk: true);

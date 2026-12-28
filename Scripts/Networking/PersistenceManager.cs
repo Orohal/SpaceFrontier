@@ -9,22 +9,55 @@ public partial class PersistenceManager : Node
 {
     private WorldDatabase? _database;
     private string? _configuredPath;
+    private int _activeSlot = 1;
+    public int ActiveSlot => _activeSlot;
     public WorldDatabase Database => _database ??= CreateDatabase();
 
     public string SaveDirectory => _configuredPath != null
         ? Path.GetDirectoryName(_configuredPath)!
         : ProjectSettings.GlobalizePath("user://Saves");
 
-    public void Configure(string databasePath)
+    public void Configure(string databasePath, int slot = 1)
     {
         _configuredPath = Path.GetFullPath(databasePath);
+        _activeSlot = Math.Clamp(slot, 1, 5);
         _database = null;
+    }
+
+    public void SetActiveSlot(int slot)
+    {
+        _activeSlot = Math.Clamp(slot, 1, 5);
+        _database = null;
+    }
+
+    public bool SlotExists(int slot)
+    {
+        string path = GetSlotPath(slot);
+        return File.Exists(path);
+    }
+
+    public IReadOnlyList<int> GetUsedSlots()
+    {
+        var used = new List<int>();
+        for (int i = 1; i <= 5; i++)
+        {
+            if (SlotExists(i)) used.Add(i);
+        }
+        return used;
+    }
+
+    private string GetSlotPath(int slot)
+    {
+        string dir = _configuredPath != null
+            ? Path.GetDirectoryName(_configuredPath)!
+            : ProjectSettings.GlobalizePath("user://Saves");
+        return Path.Combine(dir, $"world_slot{Math.Clamp(slot, 1, 5)}.sqlite");
     }
 
     private WorldDatabase CreateDatabase()
     {
         string path = _configuredPath ?? Path.Combine(ProjectSettings.GlobalizePath("user://Saves"), "world.sqlite");
-        var db = new WorldDatabase(path);
+        var db = new WorldDatabase(path, _activeSlot);
         if (!db.Exists) db.InitializeEmpty();
         return db;
     }

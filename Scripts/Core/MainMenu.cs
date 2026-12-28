@@ -14,6 +14,7 @@ public partial class MainMenu : Control
     private Label _lobby = null!;
     private Button _joinButton = null!;
     private NetworkManager _net = null!;
+    private int _selectedSlot = 1;
 
     public override void _Ready()
     {
@@ -75,6 +76,17 @@ public partial class MainMenu : Control
         _addressEdit = AddField(vbox, "Host-IP", "127.0.0.1");
         _portEdit = AddField(vbox, "UDP-Port", "7777");
 
+        vbox.AddChild(new Label { Text = "Save-Slot (1-5):" });
+        var slotBox = new HBoxContainer();
+        for (int i = 1; i <= 5; i++)
+        {
+            var slotBtn = new Button { Text = i.ToString(), ToggleMode = true };
+            int captured = i;
+            slotBtn.Pressed += () => { _selectedSlot = captured; UpdateSlotButtons(slotBox); };
+            slotBox.AddChild(slotBtn);
+        }
+        vbox.AddChild(slotBox);
+
         var newGameBtn = new Button { Text = "Neues Spiel (Save loeschen + Host)" };
         newGameBtn.Pressed += () => StartNewGame();
         vbox.AddChild(newGameBtn);
@@ -131,6 +143,7 @@ public partial class MainMenu : Control
     private void StartHost(bool solo)
     {
         _net.PlayerName = string.IsNullOrWhiteSpace(_nameEdit.Text) ? "Kommandant" : _nameEdit.Text.Trim();
+        _net.Persistence.SetActiveSlot(_selectedSlot);
         if (_net.StartHost(ParsePort(), _net.PlayerName))
         {
             _joinButton.Disabled = true;
@@ -141,6 +154,7 @@ public partial class MainMenu : Control
     private void StartNewGame()
     {
         _net.PlayerName = string.IsNullOrWhiteSpace(_nameEdit.Text) ? "Kommandant" : _nameEdit.Text.Trim();
+        _net.Persistence.SetActiveSlot(_selectedSlot);
         if (_net.StartNewGame(ParsePort(), _net.PlayerName))
         {
             _joinButton.Disabled = true;
@@ -151,6 +165,7 @@ public partial class MainMenu : Control
     private void Join()
     {
         _net.PlayerName = string.IsNullOrWhiteSpace(_nameEdit.Text) ? "Spieler" : _nameEdit.Text.Trim();
+        _net.Persistence.SetActiveSlot(_selectedSlot);
         if (_net.JoinGame(_addressEdit.Text, ParsePort(), _net.PlayerName))
         {
             _joinButton.Disabled = true;
@@ -173,6 +188,13 @@ public partial class MainMenu : Control
             _net.Events.EventPublished -= _ => CallDeferred(nameof(UpdateLobby));
         }
         base._ExitTree();
+    }
+
+    private void UpdateSlotButtons(HBoxContainer box)
+    {
+        foreach (var child in box.GetChildren())
+            if (child is Button btn)
+                btn.ButtonPressed = int.TryParse(btn.Text, out int n) && n == _selectedSlot;
     }
 
     private void UpdateLobby()

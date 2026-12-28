@@ -38,6 +38,7 @@ public partial class ServerMain : Node
         _net.ServerPassword = _config.ServerPassword ?? "";
 
         string dbPath = ResolvePath(_config.DatabasePath);
+        _net.Persistence.Configure(dbPath, _config.SaveSlot);
         bool started = _net.StartDedicatedServer(_config.Port, loadSavedWorld: true, dbPath: dbPath);
         if (!started)
         {

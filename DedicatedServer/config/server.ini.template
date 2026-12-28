@@ -6,6 +6,7 @@ port=27015
 max_players=10
 tick_rate=20
 autosave_interval=60
+save_slot=1
 database_path=Database/spacefrontier.db
 backup_directory=Backups
 log_directory=Logs
