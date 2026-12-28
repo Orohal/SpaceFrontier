@@ -120,7 +120,7 @@ public sealed class SimulationWorld
 
             var ship = SpawnShip(playerId, ShipDefinition.Fighter02.Id,
                 new Vector3((float)Math.Cos(Players.Count * 0.8) * 65f, 8f, (float)Math.Sin(Players.Count * 0.8) * 65f),
-                "player_shared", isPlayer: true, isNpc: false, player.Name + " · " + ShipDefinition.Fighter.DisplayName);
+                "player_shared", isPlayer: true, isNpc: false, player.Name + " · " + ShipDefinition.Fighter02.DisplayName);
             player.ActiveShipId = ship.Id;
             Players[playerId] = player;
             _reconnectTokens[reconnectToken.ToString()] = playerId;
@@ -174,6 +174,26 @@ public sealed class SimulationWorld
         {
             Ships[ship.Id] = ship;
             if (ship.IsNpc) Ai.Register(ship.Id, aiBehavior ?? AiBehavior.Patrol, waypoint ?? ship.Position);
+        }
+    }
+
+    /// <summary>Returns the active ship of a player, or null if none.</summary>
+    public ShipState? GetPlayerShip(EntityId playerId)
+    {
+        lock (_sync)
+        {
+            if (!Players.TryGetValue(playerId, out var player)) return null;
+            return Ships.TryGetValue(player.ActiveShipId, out var ship) ? ship : null;
+        }
+    }
+
+    /// <summary>Returns the owner player of a ship, or null if none.</summary>
+    public PlayerState? GetShipOwner(EntityId shipId)
+    {
+        lock (_sync)
+        {
+            if (!Ships.TryGetValue(shipId, out var ship)) return null;
+            return Players.TryGetValue(ship.OwnerId, out var player) ? player : null;
         }
     }
 
