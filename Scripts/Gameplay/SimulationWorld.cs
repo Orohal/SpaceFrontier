@@ -118,7 +118,7 @@ public sealed class SimulationWorld
                 ReconnectToken = reconnectToken
             };
 
-            var ship = SpawnShip(playerId, ShipDefinition.Fighter.Id,
+            var ship = SpawnShip(playerId, ShipDefinition.Fighter02.Id,
                 new Vector3((float)Math.Cos(Players.Count * 0.8) * 65f, 8f, (float)Math.Sin(Players.Count * 0.8) * 65f),
                 "player_shared", isPlayer: true, isNpc: false, player.Name + " · " + ShipDefinition.Fighter.DisplayName);
             player.ActiveShipId = ship.Id;
