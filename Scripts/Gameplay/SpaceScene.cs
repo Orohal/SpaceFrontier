@@ -16,6 +16,7 @@ public partial class SpaceScene : Node3D
     private Node3D _projectileContainer = null!;
     private CameraController _camera = null!;
     private Hud _hud = null!;
+    private SectorMap _sectorMap = null!;
     private readonly Dictionary<EntityId, ShipView> _shipViews = [];
     private readonly Dictionary<EntityId, MeshInstance3D> _projectileViews = [];
     private EntityId? _targetId;
@@ -48,6 +49,8 @@ public partial class SpaceScene : Node3D
         MakeCurrentCamera();
         _hud = new Hud(_net);
         AddChild(_hud);
+        _sectorMap = new SectorMap(_net);
+        AddChild(_sectorMap);
 
         _net.Registry.BindContainers(_shipContainer, _projectileContainer);
         _net.Events.EventPublished += OnWorldEvent;
