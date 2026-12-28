@@ -1,6 +1,7 @@
 using Godot;
 using SpaceFrontier.Core;
 using SpaceFrontier.Networking;
+using SpaceFrontier.Networking.Protocol;
 using SpaceFrontier.Ships;
 using SpaceFrontier.Stations;
 using Vec3 = System.Numerics.Vector3;
@@ -76,7 +77,14 @@ public partial class SpaceScene : Node3D
             _mousePitch -= motion.Relative.Y * 0.003f;
             _mousePitch = Mathf.Clamp(_mousePitch, -1.2f, 1.2f);
         }
-        if (@event.IsActionPressed("toggle_avatar")) _pendingAvatarToggle = true;
+        if (@event.IsActionPressed("toggle_avatar"))
+        {
+            _pendingAvatarToggle = true;
+            if (_camera.Mode != CameraMode.Avatar)
+                _camera.CycleModeTo(CameraMode.Avatar);
+            else
+                _camera.CycleModeTo(CameraMode.Cockpit);
+        }
         if (@event.IsActionPressed("toggle_build")) _hud.ToggleBuildPanel();
         if (@event.IsActionPressed("toggle_console")) _hud.ToggleConsole();
         if (@event.IsActionPressed("ui_cancel"))
@@ -114,9 +122,16 @@ public partial class SpaceScene : Node3D
         _stationView.Sync(_net.World.Station, delta);
         _camera.FollowShipId = local?.Id;
         _camera.TargetShipId = _targetId;
+        var localAvatar = GetLocalAvatar();
+        if (localAvatar is not null)
+        {
+            _camera.AvatarPosition = new Godot.Vector3(localAvatar.Position.X, localAvatar.Position.Y, localAvatar.Position.Z);
+            _camera.AvatarOrientation = new Godot.Quaternion(localAvatar.Orientation.X, localAvatar.Orientation.Y,
+                localAvatar.Orientation.Z, localAvatar.Orientation.W);
+        }
         _camera.UpdateCamera(local, FindTarget(), delta);
         if (local is not null && _shipViews.TryGetValue(local.Id, out var localView))
-            localView.SetCockpitMode(_camera.Mode == CameraMode.Cockpit || _net.World.Players.GetValueOrDefault(_net.LocalPlayerId)?.AvatarActive == true);
+            localView.SetCockpitMode(_camera.Mode == CameraMode.Cockpit || localAvatar is not null);
         SyncAvatar(local);
 
         _hudTimer += delta;
@@ -131,6 +146,15 @@ public partial class SpaceScene : Node3D
     private void SubmitFlightInput(ShipState? local)
     {
         if (local is null) return;
+        // Always submit an avatar toggle even when the mouse hovers over UI.
+        if (_pendingAvatarToggle)
+        {
+            var toggleCmd = _net.Replication.CreateLocalCommand(0f, Vec3.Zero, Vec3.Zero, false, false, _targetId);
+            toggleCmd.ToggleAvatar = true;
+            toggleCmd.AvatarControl = GetLocalAvatar() is not null;
+            _net.Replication.SubmitLocalCommand(toggleCmd);
+            _pendingAvatarToggle = false;
+        }
         // Don't process ship input when interacting with UI elements.
         if (GetViewport()?.GuiGetHoveredControl() != null) return;
         float thrust = (Input.IsActionPressed("ship_thrust_forward") ? 1f : 0f)
@@ -160,19 +184,25 @@ public partial class SpaceScene : Node3D
         bool boost = Input.IsActionPressed("ship_boost");
         bool fire = Input.IsActionPressed("ship_fire") && GetViewport()?.GuiGetHoveredControl() == null;
 
-        var localPlayer = _net.World.Players.GetValueOrDefault(_net.LocalPlayerId);
-        bool avatarControl = localPlayer?.AvatarActive == true;
+        bool avatarControl = GetLocalAvatar() is not null;
         var cmd = _net.Replication.CreateLocalCommand(thrust, strafe, rotation, boost, fire, _targetId);
         cmd.AvatarControl = avatarControl;
-        cmd.ToggleAvatar = _pendingAvatarToggle;
-        _pendingAvatarToggle = false;
         _net.Replication.SubmitLocalCommand(cmd);
+    }
+
+    private AvatarState? GetLocalAvatar()
+    {
+        if (_net.IsHost && _net.World.Players.TryGetValue(_net.LocalPlayerId, out var p) && p.AvatarActive && p.HasAvatar)
+            return new AvatarState(p.Id, p.AvatarPosition, p.AvatarOrientation, p.AvatarActive, p.HasAvatar);
+        if (_net.ReplicatedAvatars.TryGetValue(_net.LocalPlayerId, out var a) && a.Active)
+            return a;
+        return null;
     }
 
     private void SyncAvatar(ShipState? ship)
     {
-        var player = _net.World.Players.GetValueOrDefault(_net.LocalPlayerId);
-        if (player is null || !player.HasAvatar || !player.AvatarActive || ship is null)
+        var avatar = GetLocalAvatar();
+        if (avatar is null || !avatar.Active || ship is null)
         {
             if (_avatarNode != null) _avatarNode.Visible = false;
             return;
@@ -185,9 +215,9 @@ public partial class SpaceScene : Node3D
             AddChild(_avatarNode);
         }
         _avatarNode.Visible = true;
-        _avatarNode.Position = new Godot.Vector3(player.AvatarPosition.X, player.AvatarPosition.Y, player.AvatarPosition.Z);
-        _avatarNode.Quaternion = new Godot.Quaternion(player.AvatarOrientation.X, player.AvatarOrientation.Y,
-            player.AvatarOrientation.Z, player.AvatarOrientation.W);
+        _avatarNode.Position = new Godot.Vector3(avatar.Position.X, avatar.Position.Y, avatar.Position.Z);
+        _avatarNode.Quaternion = new Godot.Quaternion(avatar.Orientation.X, avatar.Orientation.Y,
+            avatar.Orientation.Z, avatar.Orientation.W);
     }
 
     private ShipState? GetLocalShip()

@@ -70,6 +70,14 @@ public static class NetworkCodec
         }
         w.Write(d.Events.Count);
         foreach (var ev in d.Events) w.Write(ev);
+        w.Write(d.Avatars?.Count ?? 0);
+        foreach (var a in d.Avatars ?? [])
+        {
+            w.Write(a.PlayerId.Value.ToByteArray());
+            w.Write(a.Position.X); w.Write(a.Position.Y); w.Write(a.Position.Z);
+            w.Write(a.Orientation.X); w.Write(a.Orientation.Y); w.Write(a.Orientation.Z); w.Write(a.Orientation.W);
+            w.Write(a.Active); w.Write(a.HasAvatar);
+        }
         return ms.ToArray();
     }
 
@@ -102,7 +110,17 @@ public static class NetworkCodec
         var events = new List<string>(evCount);
         for (int i = 0; i < evCount; i++) events.Add(r.ReadString());
 
-        return new WorldDelta(tick, time, resHash, ships, removed, projectiles, explosions, events);
+        int avatarCount = r.ReadInt32();
+        var avatars = new List<AvatarState>(avatarCount);
+        for (int i = 0; i < avatarCount; i++)
+        {
+            var pid = new EntityId(new Guid(r.ReadBytes(16)));
+            var pos = new System.Numerics.Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+            var rot = new System.Numerics.Quaternion(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+            avatars.Add(new AvatarState(pid, pos, rot, r.ReadBoolean(), r.ReadBoolean()));
+        }
+
+        return new WorldDelta(tick, time, resHash, ships, removed, projectiles, explosions, events, avatars);
     }
 
     private static void WriteShip(BinaryWriter w, ShipState s)

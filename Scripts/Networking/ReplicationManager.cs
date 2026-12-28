@@ -28,7 +28,7 @@ public partial class ReplicationManager : Node
     public long LocalSequence => _localSequence;
     public ClientPredictor Predictor => _predictor;
     public IReadOnlyDictionary<EntityId, Interpolator> Interpolators => _interpolators;
-    public WorldDelta HostTickDelta { get; private set; } = new(0, 0, 0, [], [], [], [], []);
+    public WorldDelta HostTickDelta { get; private set; } = new(0, 0, 0, [], [], [], [], [], []);
 
     public PlayerCommand CreateLocalCommand(
         float thrust, Vec3 strafe, Vec3 rotation, bool boost, bool fire, EntityId? targetId)
@@ -102,6 +102,8 @@ public partial class ReplicationManager : Node
             _lastDelta = deltaPacket;
             _lastResourcesHash = deltaPacket.ResourcesHash;
             var net = GetParent<NetworkManager>();
+            foreach (var a in deltaPacket.Avatars ?? [])
+                net.ReplicatedAvatars[a.PlayerId] = a;
             double now = Time.GetUnixTimeFromSystem();
 
             foreach (var ship in deltaPacket.ChangedShips)

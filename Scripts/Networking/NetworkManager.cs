@@ -2,6 +2,7 @@ using Godot;
 using SpaceFrontier.Core;
 using SpaceFrontier.Gameplay;
 using SpaceFrontier.Networking;
+using SpaceFrontier.Networking.Protocol;
 using SpaceFrontier.Networking.Sync;
 
 namespace SpaceFrontier.Networking;
@@ -37,6 +38,7 @@ public partial class NetworkManager : Node
     public bool InSession { get; private set; }
     public ConnectionGuard ConnectionGuard { get; } = new();
     public ReplayGuard ReplayGuard { get; } = new();
+    public Dictionary<EntityId, AvatarState> ReplicatedAvatars { get; } = [];
     public bool AllowNewPlayers { get; set; } = true;
     public bool MaintenanceMode { get; set; } = false;
     public string ServerPassword { get; set; } = "";

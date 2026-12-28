@@ -4,7 +4,7 @@ using SpaceFrontier.Ships;
 
 namespace SpaceFrontier.Gameplay;
 
-public enum CameraMode { Follow, Cockpit, External, Free }
+public enum CameraMode { Follow, Cockpit, External, Free, Avatar }
 
 /// <summary>Four camera views: Follow, Cockpit, External and free-fly inspection.</summary>
 public partial class CameraController : Camera3D
@@ -12,6 +12,9 @@ public partial class CameraController : Camera3D
     public CameraMode Mode { get; private set; } = CameraMode.Follow;
     public EntityId? FollowShipId { get; set; }
     public EntityId? TargetShipId { get; set; }
+    public SpaceFrontier.Core.EntityId? AvatarOwnerId { get; set; }
+    public Godot.Vector3? AvatarPosition { get; set; }
+    public Godot.Quaternion? AvatarOrientation { get; set; }
     private float _freeYaw;
     private float _freePitch;
 
@@ -23,6 +26,7 @@ public partial class CameraController : Camera3D
     }
 
     public void CycleMode() => Mode = (CameraMode)(((int)Mode + 1) % 4);
+    public void CycleModeTo(CameraMode mode) => Mode = mode;
 
     public void UpdateCamera(ShipState? ship, ShipState? target, double delta)
     {
@@ -53,6 +57,16 @@ public partial class CameraController : Camera3D
         Vector3 forward = -basis.Z;
         Vector3 up = basis.Y;
 
+        if (Mode == CameraMode.Avatar && AvatarPosition is not null)
+        {
+            var avatarBasis = new Basis(AvatarOrientation ?? Godot.Quaternion.Identity);
+            var avatarPos = AvatarPosition.Value;
+            var avatarUp = avatarBasis.Y;
+            // Third-person follow behind the 1.80 m avatar inside the ship.
+            GlobalPosition = avatarPos - avatarBasis.Z * 1.35f + avatarUp * 1.65f;
+            LookAt(avatarPos + avatarUp * 1.30f, avatarUp);
+            return;
+        }
         switch (Mode)
         {
             case CameraMode.Cockpit:

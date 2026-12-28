@@ -528,7 +528,9 @@ public sealed class SimulationWorld
             return new WorldDelta(
                 Tick, WorldTime, Resources.GetHashCode(),
                 Ships.Values.Where(s => s.Version >= clientRevision).ToList(),
-                [], Combat.Projectiles.ToList(), Combat.Explosions.ToList(), new List<string>(_events));
+                [], Combat.Projectiles.ToList(), Combat.Explosions.ToList(), new List<string>(_events),
+                Players.Values.Where(p => p.AvatarActive && p.HasAvatar)
+                    .Select(p => new AvatarState(p.Id, p.AvatarPosition, p.AvatarOrientation, p.AvatarActive, p.HasAvatar)).ToList());
         }
     }
 

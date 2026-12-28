@@ -1,3 +1,4 @@
+using System.Numerics;
 using SpaceFrontier.Combat;
 using SpaceFrontier.Core;
 using SpaceFrontier.Gameplay;
@@ -33,6 +34,14 @@ public sealed class WorldSnapshot
     public List<string> CompletedOperations { get; set; } = [];
 }
 
+/// <summary>Replicated avatar state for a player inside a ship.</summary>
+public sealed record AvatarState(
+    EntityId PlayerId,
+    Vector3 Position,
+    Quaternion Orientation,
+    bool Active,
+    bool HasAvatar);
+
 /// <summary>Compact delta for replication: only changed entities plus station/resources revision.</summary>
 public sealed record WorldDelta(
     long Tick,
@@ -42,4 +51,5 @@ public sealed record WorldDelta(
     List<EntityId> RemovedShips,
     List<ProjectileState> Projectiles,
     List<ExplosionState> Explosions,
-    List<string> Events);
+    List<string> Events,
+    List<AvatarState>? Avatars = null);
