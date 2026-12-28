@@ -18,7 +18,7 @@ public partial class CameraController : Camera3D
     public override void _Ready()
     {
         Fov = 72f;
-        Near = 0.1f;
+        Near = 0.01f;
         Far = 6000f;
     }
 
@@ -57,7 +57,7 @@ public partial class CameraController : Camera3D
         {
             case CameraMode.Cockpit:
                 // Position camera inside the cockpit, behind the front instrument panel.
-                GlobalPosition = pos + forward * 0.02f + up * 0.04f;
+                GlobalPosition = pos + forward * 0.05f + up * 0.08f;
                 GlobalTransform = new Transform3D(basis, GlobalPosition);
                 break;
             case CameraMode.External:
