@@ -19,6 +19,7 @@ public partial class SpaceScene : Node3D
     private readonly Dictionary<EntityId, ShipView> _shipViews = [];
     private readonly Dictionary<EntityId, MeshInstance3D> _projectileViews = [];
     private EntityId? _targetId;
+    private bool _mouseFlight;
     private double _hudTimer;
     private long _lastDeltaTick;
     private long _ackedSeq;
@@ -57,6 +58,11 @@ public partial class SpaceScene : Node3D
     {
         if (@event.IsActionPressed("camera_next")) _camera.CycleMode();
         if (@event.IsActionPressed("ship_target_next")) CycleTarget();
+        if (@event.IsActionPressed("toggle_mouse_flight"))
+        {
+            _mouseFlight = !_mouseFlight;
+            Input.MouseMode = _mouseFlight ? Input.MouseModeEnum.Captured : Input.MouseModeEnum.Visible;
+        }
         if (@event.IsActionPressed("toggle_build")) _hud.ToggleBuildPanel();
         if (@event.IsActionPressed("ui_cancel"))
         {
@@ -113,10 +119,23 @@ public partial class SpaceScene : Node3D
             (Input.IsActionPressed("ship_strafe_right") ? 1f : 0f) - (Input.IsActionPressed("ship_strafe_left") ? 1f : 0f),
             (Input.IsActionPressed("ship_strafe_up") ? 1f : 0f) - (Input.IsActionPressed("ship_strafe_down") ? 1f : 0f),
             0f);
-        Vec3 rotation = new(
+        Vec3 rotation;
+        if (_mouseFlight)
+        {
+            // Mouse movement controls pitch/yaw
+            var mouseDelta = Input.GetLastMouseVelocity();
+            rotation = new Vec3(
+                Mathf.Clamp(mouseDelta.Y * 0.002f, -1f, 1f),
+                Mathf.Clamp(-mouseDelta.X * 0.002f, -1f, 1f),
+                (Input.IsActionPressed("ship_roll_right") ? 1f : 0f) - (Input.IsActionPressed("ship_roll_left") ? 1f : 0f));
+        }
+        else
+        {
+            rotation = new Vec3(
             (Input.IsActionPressed("ship_pitch_down") ? 1f : 0f) - (Input.IsActionPressed("ship_pitch_up") ? 1f : 0f),
             (Input.IsActionPressed("ship_yaw_right") ? 1f : 0f) - (Input.IsActionPressed("ship_yaw_left") ? 1f : 0f),
             (Input.IsActionPressed("ship_roll_right") ? 1f : 0f) - (Input.IsActionPressed("ship_roll_left") ? 1f : 0f));
+        }
         bool boost = Input.IsActionPressed("ship_boost");
         bool fire = Input.IsActionPressed("ship_fire") && GetViewport()?.GuiGetHoveredControl() == null;
 
