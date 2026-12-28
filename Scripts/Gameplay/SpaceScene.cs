@@ -127,22 +127,23 @@ public partial class SpaceScene : Node3D
             (Input.IsActionPressed("ship_strafe_right") ? 1f : 0f) - (Input.IsActionPressed("ship_strafe_left") ? 1f : 0f),
             (Input.IsActionPressed("ship_strafe_up") ? 1f : 0f) - (Input.IsActionPressed("ship_strafe_down") ? 1f : 0f),
             0f);
-        Vec3 rotation;
+        // Combine mouse and keyboard rotation (both work simultaneously).
+        float mousePitch = _mouseFlight ? Mathf.Clamp(_mousePitch, -1f, 1f) : 0f;
+        float mouseYaw = _mouseFlight ? Mathf.Clamp(_mouseYaw, -1f, 1f) : 0f;
+        float kbPitch = (Input.IsActionPressed("ship_pitch_down") ? 1f : 0f) - (Input.IsActionPressed("ship_pitch_up") ? 1f : 0f);
+        float kbYaw = (Input.IsActionPressed("ship_yaw_right") ? 1f : 0f) - (Input.IsActionPressed("ship_yaw_left") ? 1f : 0f);
+        float kbRoll = (Input.IsActionPressed("ship_roll_right") ? 1f : 0f) - (Input.IsActionPressed("ship_roll_left") ? 1f : 0f);
+
+        Vec3 rotation = new(
+            Mathf.Clamp(mousePitch + kbPitch, -1f, 1f),
+            Mathf.Clamp(mouseYaw + kbYaw, -1f, 1f),
+            kbRoll);
+
+        // Decay mouse accumulators for smooth centering.
         if (_mouseFlight)
         {
-            rotation = new Vec3(
-                Mathf.Clamp(_mousePitch, -1f, 1f),
-                Mathf.Clamp(_mouseYaw, -1f, 1f),
-                (Input.IsActionPressed("ship_roll_right") ? 1f : 0f) - (Input.IsActionPressed("ship_roll_left") ? 1f : 0f));
             _mousePitch *= 0.85f;
             _mouseYaw *= 0.85f;
-        }
-        else
-        {
-            rotation = new Vec3(
-            (Input.IsActionPressed("ship_pitch_down") ? 1f : 0f) - (Input.IsActionPressed("ship_pitch_up") ? 1f : 0f),
-            (Input.IsActionPressed("ship_yaw_right") ? 1f : 0f) - (Input.IsActionPressed("ship_yaw_left") ? 1f : 0f),
-            (Input.IsActionPressed("ship_roll_right") ? 1f : 0f) - (Input.IsActionPressed("ship_roll_left") ? 1f : 0f));
         }
         bool boost = Input.IsActionPressed("ship_boost");
         bool fire = Input.IsActionPressed("ship_fire") && GetViewport()?.GuiGetHoveredControl() == null;
