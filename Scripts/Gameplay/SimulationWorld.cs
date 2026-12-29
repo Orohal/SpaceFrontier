@@ -361,6 +361,27 @@ public sealed class SimulationWorld
             }
 
             Combat.Update(dt, Ships, _events);
+
+            // Respawn destroyed player ships at the docking approach so the player is never stuck.
+            var deadPlayerShips = Ships.Values
+                .Where(s => s.IsPlayerControlled && !s.Alive &&
+                            Players.Values.Any(p => p.ActiveShipId == s.Id))
+                .ToList();
+            foreach (var dead in deadPlayerShips)
+            {
+                var player = Players.Values.FirstOrDefault(p => p.ActiveShipId == dead.Id);
+                if (player is null || !player.Connected) continue;
+                int idx = Players.Values.ToList().IndexOf(player);
+                float x = (idx - (Players.Count - 1) / 2f) * 55f;
+                var newShip = SpawnShip(player.Id, ShipDefinition.Fighter02.Id,
+                    new Vector3(x, 12f, 280f),
+                    "player_shared", isPlayer: true, isNpc: false,
+                    player.Name + " · " + ShipDefinition.Fighter02.DisplayName);
+                player.ActiveShipId = newShip.Id;
+                Ships.Remove(dead.Id);
+                _events.Add($"PlayerRespawned:{player.Name}:{newShip.Id}");
+            }
+
             Economy.Tick(dt, _events);
             Missions.Tick(dt, _events);
             Diplomacy.TickAutonomous(dt, _events);

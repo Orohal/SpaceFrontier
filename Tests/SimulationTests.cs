@@ -142,4 +142,23 @@ public sealed class SimulationTests
         Assert.All(newWorld.Players.Values, p => Assert.NotEqual(Guid.Empty, p.Id.Value));
         Assert.Equal(snapshot.Station.Modules.Count, newWorld.Station.Modules.Count);
     }
+
+    [Fact]
+    public void PlayerShip_RespawnsAfterDestruction()
+    {
+        var world = new SimulationWorld();
+        var join = world.TryJoin(1, "Host", Guid.NewGuid());
+        var playerId = EntityId.Parse(join.PlayerId);
+        var ship = world.GetPlayerShip(playerId)!;
+
+        ship.Hull = 0f;
+        Assert.False(ship.Alive);
+
+        world.Step(0.05f, new Dictionary<EntityId, PlayerCommand>());
+
+        Assert.NotEqual(ship.Id, world.Players[playerId].ActiveShipId);
+        Assert.True(world.GetPlayerShip(playerId)!.Alive);
+        Assert.DoesNotContain(world.Ships.Values, s => s.Id == ship.Id);
+    }
+
 }
