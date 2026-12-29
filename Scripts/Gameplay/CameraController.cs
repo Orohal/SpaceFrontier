@@ -123,7 +123,7 @@ public partial class CameraController : Camera3D
             var avatarUp = avatarBasis.Y;
             // Third-person follow BEHIND the 1.80 m avatar, looking forward through the cockpit window.
             GlobalPosition = avatarPos + avatarBasis.Z * 1.35f + avatarUp * 1.65f;
-            LookAt(avatarPos - avatarBasis.Z * 1.50f + avatarUp * 1.30f, avatarUp);
+            LookAt(avatarPos + avatarUp * 1.30f, avatarUp);
             return;
         }
         switch (Mode)
