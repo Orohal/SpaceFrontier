@@ -6,8 +6,7 @@
 
 [node name="StationHQ" type="Node3D" parent="." unique_id=1174945119]
 script = ExtResource("1_rra1d")
-AutoRotate = false
-ShowReferencePlanes = true
+RotationAngleDegrees = 0.02311111
 
 [node name="FrontCamera" type="Camera3D" parent="." unique_id=1873491954]
 transform = Transform3D(1, 0, 0, 0, 0.9986295, 0.05233596, 0, -0.05233596, 0.9986295, 0, 350, 3400)

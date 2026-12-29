@@ -105,7 +105,7 @@ public partial class StationHeadquarters : Node3D
 
         // Docking bay collar at the tip (Z = 0), facing approaching ships (+Z).
         var collar = Mesh(new TorusMesh { InnerRadius = 95f, OuterRadius = 130f, Rings = 32, RingSegments = 8 },
-            Mat(new Color(0.75f, 0.85f, 0.95f), 0.7f, 0.25f, 0.3f),
+            Mat(new Color(0.75f, 0.85f, 0.95f), 0.7f, 0.25f, 0.3f, TexDocking, 3f, 3f),
             "DockingCollar", new Vector3(0f, 0f, D(10f)), new Vector3(90f, 0f, 0f));
         front.AddChild(collar);
 
@@ -126,7 +126,7 @@ public partial class StationHeadquarters : Node3D
 
         // Forward command / docking sphere (radius 190 m, center at Z = -190 m).
         front.AddChild(Mesh(new SphereMesh { Radius = 190f, Height = 380f },
-            Mat(new Color(0.32f, 0.58f, 0.82f), 0.45f, 0.35f, 0.12f),
+            Mat(new Color(0.32f, 0.58f, 0.82f), 0.45f, 0.35f, 0.12f, TexDocking, 6f, 6f),
             "DockingSphere", new Vector3(0f, 0f, D(190f))));
 
         // Command neck connecting sphere to rotating cylinder.
@@ -143,7 +143,7 @@ public partial class StationHeadquarters : Node3D
         {
             float angle = i * Mathf.Pi / 2f + Mathf.Pi / 4f;
             front.AddChild(Mesh(new BoxMesh { Size = new Vector3(22f, 130f, 260f) },
-                Mat(new Color(0.2f, 0.65f, 0.9f), 0.6f, 0.3f, 0.4f),
+                Mat(new Color(0.2f, 0.65f, 0.9f), 0.6f, 0.3f, 0.4f, TexHull, 2f, 3f),
                 $"BridgeFin{i + 1}",
                 new Vector3(Mathf.Cos(angle) * 165f, Mathf.Sin(angle) * 165f, D(FrontSectionLength * 0.5f))));
         }
@@ -268,7 +268,7 @@ public partial class StationHeadquarters : Node3D
             float x = Mathf.Cos(angle) * 285f;
             float y = Mathf.Sin(angle) * 285f;
             rear.AddChild(Mesh(new BoxMesh { Size = new Vector3(70f, 70f, RearSectionLength * 0.8f) },
-                Mat(new Color(0.25f, 0.3f, 0.38f), 0.65f, 0.35f),
+                Mat(new Color(0.25f, 0.3f, 0.38f), 0.65f, 0.35f, 0f, TexReactor, 2f, 6f),
                 $"ReactorBoom{i + 1}", new Vector3(x, y, D(midZ))));
             rear.AddChild(Mesh(new SphereMesh { Radius = 48f, Height = 96f },
                 Mat(new Color(0.2f, 0.85f, 1f), 0.2f, 0.1f, 3f),
@@ -347,13 +347,22 @@ public partial class StationHeadquarters : Node3D
             RotationDegrees = rotation ?? Vector3.Zero
         };
 
+    private const string TexHull = "res://Assets/Textures/Station/hull_panels.png";
+    private const string TexRadiator = "res://Assets/Textures/Station/radiator.png";
+    private const string TexDocking = "res://Assets/Textures/Station/docking_sphere.png";
+    private const string TexReactor = "res://Assets/Textures/Station/reactor_truss.png";
+
     private static StandardMaterial3D Mat(Color color, float metallic = 0.5f,
-        float roughness = 0.4f, float emission = 0f) => new()
+        float roughness = 0.4f, float emission = 0f, string? texturePath = null,
+        float uvX = 1f, float uvY = 1f) => new()
         {
             AlbedoColor = color,
             Metallic = metallic,
             Roughness = roughness,
             EmissionEnabled = emission > 0f,
-            Emission = color * emission
+            Emission = color * emission,
+            Uv1Scale = new Vector3(uvX, uvY, 1f),
+            AlbedoTexture = string.IsNullOrEmpty(texturePath) || !ResourceLoader.Exists(texturePath)
+                ? null : ResourceLoader.Load<Texture2D>(texturePath)
         };
 }
