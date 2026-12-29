@@ -40,3 +40,14 @@ Regel: **Keine Funktion wird ohne Implementierung UND Test als „Fertig“ mark
 - Client-Visualisierung für replizierte Remote-Schiffe ist prototypisch; Priorität ist Host-Authority-Korrektheit.
 - NAT/UPnP/Relay nicht implementiert (nur als Konzept dokumentiert).
 - Keine Sicherheits-/Anti-Cheat-Härtung über Validierung/Authority hinaus.
+
+## Gemeinsames HQ (Stand 29.12.2026)
+- Scripts/Stations/StationHeadquarters.cs ([Tool]): originales HQ im exakten Maßstab, 1 Einheit = 1 m.
+  - Gesamtlänge **8.064,5 m** entlang -Z ab Andockspitze Z = 0.
+  - Rotierender Hauptzylinder **840 m** Durchmesser, 4 Radiator-Flügel **380 m** über den Rumpf hinaus → **1.600 m** Gesamtdurchmesser.
+  - Sektionen: vorn 20 % (1.612,90 m) / Zylinder 55 % (4.435,475 m) / Heck 25 % (2.016,125 m).
+  - RotatingMainCylinder dreht sich unabhängig um die Längsachse Z; Andock-Sphäre und Fusionsreaktor-Träger stehen still.
+  - Orthografische Referenzebenen profile.png, plan.png, ront.png unter Assets/Textures/StationRefs/ (Kalibrierungsrisse, austauschbar gegen eigene Blueprints; Generator Tools/generate_station_refs.py).
+- StationView hostet das HQ + nicht-rotierende Spielermodule; Starfield-Sphäre und Kamera-Far-Plane auf 8-km-Maßstab erweitert; Spieler-/NPC-Spawns, KI-Ziele und Stationsverteidigung vor die Andockbucht verlegt.
+- Steuerung: **F4** HQ-Inspektion (Front / Profil / Draufsicht), **F6** Referenzebenen ein/aus; Editor-Vorschau Scenes/Stations/HQPreview.tscn.
+- Verifiziert: dotnet build (Client + Dedicated Server), dotnet test **53/53**, Godot Import/Export, MCP-Screenshots Front/Profil/Draufsicht und unabhängige Zylinderrotation.

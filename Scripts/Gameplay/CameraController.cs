@@ -1,12 +1,16 @@
 using Godot;
 using SpaceFrontier.Core;
 using SpaceFrontier.Ships;
+using SpaceFrontier.Stations;
 
 namespace SpaceFrontier.Gameplay;
 
-public enum CameraMode { Follow, Cockpit, External, Free, Avatar }
+public enum CameraMode { Follow, Cockpit, External, Free, Avatar, HqFront, HqProfile, HqPlan }
 
-/// <summary>Four camera views: Follow, Cockpit, External and free-fly inspection.</summary>
+/// <summary>
+/// Ship cameras (Follow, Cockpit, External, Free, Avatar) plus orthographic-style
+/// HQ inspection views (front / profile / plan) for the 8,064.5 m shared station.
+/// </summary>
 public partial class CameraController : Camera3D
 {
     public CameraMode Mode { get; private set; } = CameraMode.Follow;
@@ -15,24 +19,77 @@ public partial class CameraController : Camera3D
     public SpaceFrontier.Core.EntityId? AvatarOwnerId { get; set; }
     public Godot.Vector3? AvatarPosition { get; set; }
     public Godot.Quaternion? AvatarOrientation { get; set; }
+    private CameraMode? _modeBeforeHqInspection;
     private float _freeYaw;
     private float _freePitch;
+
+    private bool IsHqInspection => Mode is CameraMode.HqFront or CameraMode.HqProfile or CameraMode.HqPlan;
 
     public override void _Ready()
     {
         Fov = 72f;
         Near = 0.01f;
-        Far = 6000f;
+        // Far enough to see the full 8,064.5 m HQ from its approach and inspection views.
+        Far = 30000f;
     }
 
-    public void CycleMode() => Mode = (CameraMode)(((int)Mode + 1) % 4);
+    public void CycleMode()
+    {
+        if (IsHqInspection)
+        {
+            Mode = _modeBeforeHqInspection ?? CameraMode.Follow;
+            _modeBeforeHqInspection = null;
+            return;
+        }
+        Mode = (CameraMode)(((int)Mode + 1) % 5);
+    }
+
     public void CycleModeTo(CameraMode mode) => Mode = mode;
+
+    /// <summary>F4 cycles HQ front / profile / plan / back to ship camera.</summary>
+    public void CycleHqInspection()
+    {
+        if (!IsHqInspection)
+        {
+            _modeBeforeHqInspection = Mode;
+            Mode = CameraMode.HqFront;
+            return;
+        }
+        Mode = Mode switch
+        {
+            CameraMode.HqFront => CameraMode.HqProfile,
+            CameraMode.HqProfile => CameraMode.HqPlan,
+            _ => _modeBeforeHqInspection ?? CameraMode.Follow
+        };
+        if (!IsHqInspection) _modeBeforeHqInspection = null;
+    }
 
     public void UpdateCamera(ShipState? ship, ShipState? target, double delta)
     {
+        if (IsHqInspection)
+        {
+            float midZ = -(StationHeadquarters.FrontSectionLength + StationHeadquarters.RotatingLength * 0.5f);
+            switch (Mode)
+            {
+                case CameraMode.HqFront:
+                    GlobalPosition = new Vector3(0f, 350f, 3400f);
+                    LookAt(new Vector3(0f, 0f, -1800f), Vector3.Up);
+                    break;
+                case CameraMode.HqProfile:
+                    GlobalPosition = new Vector3(6200f, 250f, midZ);
+                    LookAt(new Vector3(0f, 0f, midZ), Vector3.Up);
+                    break;
+                case CameraMode.HqPlan:
+                    GlobalPosition = new Vector3(0f, 7200f, midZ);
+                    LookAt(new Vector3(0f, 0f, midZ), new Vector3(0f, 0f, -1f));
+                    break;
+            }
+            return;
+        }
+
         if (Mode == CameraMode.Free)
         {
-            float speed = Input.IsActionPressed("ship_boost") ? 180f : 45f;
+            float speed = Input.IsActionPressed("ship_boost") ? 600f : 180f;
             var camForward = -GlobalTransform.Basis.Z;
             var right = GlobalTransform.Basis.X;
             Vector3 move = Vector3.Zero;
@@ -40,6 +97,8 @@ public partial class CameraController : Camera3D
             if (Input.IsActionPressed("ship_thrust_back")) move -= camForward;
             if (Input.IsActionPressed("ship_strafe_right")) move += right;
             if (Input.IsActionPressed("ship_strafe_left")) move -= right;
+            if (Input.IsActionPressed("ship_strafe_up")) move += Vector3.Up;
+            if (Input.IsActionPressed("ship_strafe_down")) move -= Vector3.Up;
             Position += move.Normalized() * speed * (float)delta;
 
             if (Input.IsActionPressed("ship_yaw_left")) _freeYaw += 1.5f * (float)delta;

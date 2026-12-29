@@ -1,43 +1,56 @@
 using Godot;
-using SpaceFrontier.Stations;
 
 namespace SpaceFrontier.Stations;
 
-/// <summary>Procedural 3D visualization of the shared station and its modules.</summary>
+/// <summary>
+/// 3D visualization of the shared HQ station and player-built modules.
+/// The HQ body uses exact meter scale (8,064.5 m long); only its RotatingMainCylinder
+/// turns independently, while the docking sphere, rear reactor truss and docked
+/// player modules remain stationary.
+/// </summary>
 public partial class StationView : Node3D
 {
     private readonly Dictionary<Guid, Node3D> _moduleNodes = [];
-    private float _spin;
+    private StationHeadquarters? _hq;
+    private Node3D? _modulesContainer;
 
-    public override void _Ready()
+    public StationHeadquarters? Headquarters => _hq;
+
+    public bool ShowReferencePlanes
     {
-        var hub = new MeshInstance3D
+        get => _hq?.ShowReferencePlanes ?? false;
+        set { if (_hq != null) _hq.ShowReferencePlanes = value; }
+    }
+
+    public override void _Ready() => EnsureBuilt();
+
+    private void EnsureBuilt()
+    {
+        if (_hq != null) return;
+        _hq = new StationHeadquarters { Name = "StationHQ" };
+        AddChild(_hq);
+
+        _modulesContainer = new Node3D { Name = "StationModules" };
+        AddChild(_modulesContainer);
+
+        // Illumination near the docking approach for ships arriving at the front bay.
+        AddChild(new OmniLight3D
         {
-            Mesh = new CylinderMesh { TopRadius = 6f, BottomRadius = 6f, Height = 14f, RadialSegments = 16 }
-        };
-        hub.MaterialOverride = HullMaterial(new Color(0.45f, 0.56f, 0.68f));
-        AddChild(hub);
-
-        var ring = new MeshInstance3D
-        {
-            Mesh = new TorusMesh { InnerRadius = 17f, OuterRadius = 19.5f, Rings = 32, RingSegments = 8 }
-        };
-        ring.MaterialOverride = HullMaterial(new Color(0.28f, 0.62f, 0.82f), emission: 0.35f);
-        AddChild(ring);
-
-        var core = new MeshInstance3D { Mesh = new SphereMesh { Radius = 3.2f, Height = 6.4f } };
-        core.MaterialOverride = HullMaterial(new Color(0.3f, 0.85f, 1f), emission: 1.2f);
-        AddChild(core);
-
-        var beacon = new OmniLight3D { LightColor = new Color(0.3f, 0.8f, 1f), LightEnergy = 6f, OmniRange = 120f };
-        AddChild(beacon);
+            Name = "DockingBeacon",
+            LightColor = new Color(0.35f, 0.8f, 1f),
+            LightEnergy = 8f,
+            OmniRange = 900f,
+            Position = new Vector3(0f, 0f, 80f)
+        });
     }
 
     public void Sync(StationState station, double delta)
     {
-        _spin += (float)delta * 0.06f;
-        RotationDegrees = new Godot.Vector3(0f, Mathf.RadToDeg(_spin), 0f);
+        EnsureBuilt();
+        Position = new Godot.Vector3(station.Position.X, station.Position.Y, station.Position.Z);
+
         var valid = new HashSet<Guid>();
+        int slot = 0;
         foreach (var module in station.Modules)
         {
             valid.Add(module.Id);
@@ -45,10 +58,18 @@ public partial class StationView : Node3D
             {
                 node = CreateModuleNode(module.Type);
                 _moduleNodes[module.Id] = node;
-                AddChild(node);
+                _modulesContainer!.AddChild(node);
             }
-            node.Position = new Godot.Vector3(module.Position.X, module.Position.Y, module.Position.Z);
+            // Attach modules around the non-rotating forward command section.
+            float angle = slot * Mathf.Tau / 8f + Mathf.Pi / 8f;
+            float radius = 235f + (slot / 8) * 45f;
+            node.Position = new Godot.Vector3(
+                Mathf.Cos(angle) * radius,
+                Mathf.Sin(angle) * radius,
+                -80f - (slot / 8) * 140f);
+            node.RotationDegrees = new Godot.Vector3(0f, 0f, Mathf.RadToDeg(angle));
             node.Scale = Godot.Vector3.One * (0.9f + module.Level * 0.15f);
+            slot++;
         }
         foreach (var (id, node) in _moduleNodes.ToArray())
             if (!valid.Contains(id)) { node.QueueFree(); _moduleNodes.Remove(id); }
@@ -68,7 +89,7 @@ public partial class StationView : Node3D
         };
         var mesh = new MeshInstance3D
         {
-            Mesh = new BoxMesh { Size = new Godot.Vector3(5f, 3.2f, 5f) }
+            Mesh = new BoxMesh { Size = new Godot.Vector3(24f, 16f, 26f) }
         };
         mesh.MaterialOverride = HullMaterial(color, emission: 0.4f);
         root.AddChild(mesh);

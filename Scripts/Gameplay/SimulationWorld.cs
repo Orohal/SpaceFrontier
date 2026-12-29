@@ -181,8 +181,10 @@ public sealed class SimulationWorld
                 ReconnectToken = reconnectToken
             };
 
+            // Spawn in front of the 8,064.5 m HQ docking bay, facing the station (-Z).
+            int slot = Players.Count;
             var ship = SpawnShip(playerId, ShipDefinition.Fighter02.Id,
-                new Vector3((float)Math.Cos(Players.Count * 0.8) * 65f, 8f, (float)Math.Sin(Players.Count * 0.8) * 65f),
+                new Vector3((slot - 4.5f) * 60f, 12f, 280f + (slot % 2) * 70f),
                 "player_shared", isPlayer: true, isNpc: false, player.Name + " · " + ShipDefinition.Fighter02.DisplayName);
             player.ActiveShipId = ship.Id;
             Players[playerId] = player;
@@ -267,7 +269,7 @@ public sealed class SimulationWorld
             for (int i = 0; i < count; i++)
             {
                 SpawnShip(EntityId.New(), ShipDefinition.Fighter.Id,
-                    new Vector3(160f + i * 35f, 10f + i * 15f, -120f - i * 30f),
+                    new Vector3(200f + i * 45f, 15f + i * 20f, 520f + i * 40f),
                     "ashen_syndicate", isPlayer: false, isNpc: true,
                     $"Asche-Raider-{i + 1}", i == 0 ? AiBehavior.Attack : AiBehavior.Patrol);
             }
@@ -337,8 +339,10 @@ public sealed class SimulationWorld
 
             // AI commands
             var aiCommands = new Dictionary<EntityId, PlayerCommand>();
+            Vector3 dockingApproach = new(StationState.DockingApproachPoint.X, StationState.DockingApproachPoint.Y,
+                StationState.DockingApproachPoint.Z);
             foreach (var ship in Ships.Values.Where(s => s.IsNpc && s.Alive))
-                aiCommands[ship.Id] = Ai.ComputeCommand(ship, Ships, new Vector3(0f, 0f, 0f), dt);
+                aiCommands[ship.Id] = Ai.ComputeCommand(ship, Ships, dockingApproach, dt);
 
             foreach (var (shipId, command) in aiCommands)
             {
@@ -372,14 +376,14 @@ public sealed class SimulationWorld
                     {
                         int count = faction.MilitaryStrength > 150 ? 4 : 2;
                         Fleets.SpawnFleet(faction.Id, faction.Name + "-Flotte",
-                            new Vector3(400f + _random.Next(-200, 200), 20f, -300f + _random.Next(-200, 200)),
+                            new Vector3(400f + _random.Next(-200, 200), 30f, 700f + _random.Next(-150, 250)),
                             count, faction.Aggression, Ships,
                             sh => { Ships[sh.Id] = sh; if (sh.IsNpc) Ai.Register(sh.Id, AI.AiBehavior.Attack, sh.Position + new Vector3(100f, 0f, 80f)); });
                         _events.Add($"FleetSpawned:{faction.Id}");
                     }
                 }
             }
-            Fleets.Tick(dt, Ships, Diplomacy, new Vector3(0f, 0f, 0f), _events);
+            Fleets.Tick(dt, Ships, Diplomacy, dockingApproach, _events);
 
             // Station defense turrets engage nearby hostiles.
             if (Station.Modules.Any(m => m.Type == ModuleType.WeaponPlatform))
@@ -391,10 +395,12 @@ public sealed class SimulationWorld
 
     private void FireStationDefense()
     {
-        Vector3 stationPos = new(Station.Position.X, Station.Position.Y, Station.Position.Z);
+        // Defense turrets are mounted near the forward docking bay, not at the aft tip.
+        Vector3 stationPos = new(Station.Position.X, Station.Position.Y,
+            Station.Position.Z + StationState.DockingApproachPoint.Z);
         var hostile = Ships.Values.FirstOrDefault(s => s.Alive &&
             s.FactionId != "player_shared" &&
-            SpaceMath.DistanceSquared(s.Position, stationPos) < 600f * 600f);
+            SpaceMath.DistanceSquared(s.Position, stationPos) < 900f * 900f);
         if (hostile is null) return;
 
         Vector3 dir = SpaceMath.NormalizeOrZero(hostile.Position - stationPos);
@@ -408,7 +414,7 @@ public sealed class SimulationWorld
             Damage = 12f,
             ShieldMultiplier = 1.3f,
             Radius = 0.5f,
-            Range = 650f,
+            Range = 950f,
             TargetId = hostile.Id
         });
     }

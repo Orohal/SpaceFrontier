@@ -64,6 +64,12 @@ public partial class SpaceScene : Node3D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (@event is InputEventKey { Pressed: true, Echo: false } key)
+        {
+            // F4 cycles HQ front / profile / plan inspection views; F6 toggles orthographic reference planes.
+            if (key.Keycode == Key.F4) { _camera.CycleHqInspection(); MakeCurrentCamera(); }
+            if (key.Keycode == Key.F6) _stationView.ShowReferencePlanes = !_stationView.ShowReferencePlanes;
+        }
         if (@event.IsActionPressed("camera_next")) _camera.CycleMode();
         if (@event.IsActionPressed("ship_target_next")) CycleTarget();
         if (@event.IsActionPressed("toggle_mouse_flight"))

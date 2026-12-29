@@ -15,7 +15,8 @@ public partial class Starfield : Node3D
             // Uniform distribution on a sphere shell around the play area.
             float u = (float)rng.NextDouble() * 2f - 1f;
             float theta = (float)rng.NextDouble() * Mathf.Tau;
-            float r = 1600f + (float)rng.NextDouble() * 1800f;
+            // Shell far outside the 8,064.5 m headquarters station.
+            float r = 18000f + (float)rng.NextDouble() * 6000f;
             float s = Mathf.Sqrt(1f - u * u);
             vertices[i] = new Godot.Vector3(r * s * Mathf.Cos(theta), r * u, r * s * Mathf.Sin(theta));
             float tint = 0.65f + (float)rng.NextDouble() * 0.35f;

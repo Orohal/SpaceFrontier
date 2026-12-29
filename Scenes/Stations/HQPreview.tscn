@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://ce08sx41m17k8"]
+
+[ext_resource type="Script" uid="uid://bgewygyslio4t" path="res://Scripts/Stations/StationHeadquarters.cs" id="1_rra1d"]
+
+[node name="HQPreview" type="Node3D" unique_id=1005811920]
+
+[node name="StationHQ" type="Node3D" parent="." unique_id=1174945119]
+script = ExtResource("1_rra1d")
+AutoRotate = false
+ShowReferencePlanes = true
+
+[node name="FrontCamera" type="Camera3D" parent="." unique_id=1873491954]
+transform = Transform3D(1, 0, 0, 0, 0.9986295, 0.05233596, 0, -0.05233596, 0.9986295, 0, 350, 3400)
+fov = 72.0
+far = 30000.0
+
+[node name="ProfileCamera" type="Camera3D" parent="." unique_id=910591975]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 6200, 250, -3830)
+fov = 72.0
+far = 30000.0
+
+[node name="PlanCamera" type="Camera3D" parent="." unique_id=1284438348]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 7200, -3830)
+fov = 72.0
+far = 30000.0

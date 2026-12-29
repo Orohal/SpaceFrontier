@@ -3,6 +3,12 @@ namespace SpaceFrontier.Stations;
 /// <summary>One shared station for all players of a world.</summary>
 public sealed class StationState
 {
+    /// <summary>
+    /// Approach point in front of the HQ docking bay. The 8,064.5 m station extends
+    /// from its docking tip at Position toward -Z, so ships approach from +Z.
+    /// </summary>
+    public static readonly Vector3Like DockingApproachPoint = new(0f, 0f, 320f);
+
     public Guid Id { get; init; } = Guid.NewGuid();
     public string Name { get; set; } = "Station Meridian";
     public string FactionId { get; set; } = "player_shared";

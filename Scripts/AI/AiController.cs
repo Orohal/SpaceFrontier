@@ -50,9 +50,10 @@ public sealed class AiController
             if (d < bestDistSq) { bestDistSq = d; nearestEnemy = other.Id; }
         }
 
-        Vector3 goal = stationPosition + new Vector3(120f, 15f, 0f);
+        // stationPosition is the HQ docking approach point (+Z in front of the 8 km station).
+        Vector3 goal = stationPosition + new Vector3(120f, 15f, 80f);
         if (_waypoints.TryGetValue(ship.Id, out var wp)) goal = wp;
-        if (behavior == AiBehavior.Retreat) goal = stationPosition + new Vector3(0f, 80f, 0f);
+        if (behavior == AiBehavior.Retreat) goal = stationPosition + new Vector3(0f, 80f, 350f);
 
         if (nearestEnemy is not null && behavior is AiBehavior.Attack or AiBehavior.Defend or AiBehavior.Escort or AiBehavior.Patrol)
         {
@@ -101,7 +102,7 @@ public sealed class AiController
             cmd.Fire = behavior == AiBehavior.Defend;
         }
 
-        if (behavior == AiBehavior.Trade && Vector3.Distance(ship.Position, stationPosition) < 80f)
+        if (behavior == AiBehavior.Trade && Vector3.Distance(ship.Position, stationPosition) < 140f)
             cmd.Thrust = 0f;
 
         return cmd;
