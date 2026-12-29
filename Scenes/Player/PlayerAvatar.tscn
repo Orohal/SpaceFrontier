@@ -232,48 +232,48 @@ material_override = SubResource("StandardMaterial3D_eqgfw")
 mesh = SubResource("BoxMesh_5pau3")
 
 [node name="LeftArm" type="Node3D" parent="." unique_id=31798634]
-transform = Transform3D(0.99026805, -0.1391731, 0, 0.1391731, 0.99026805, 0, 0, 0, 1, -0.28, 0, 0)
+transform = Transform3D(0.99026805, -0.1391731, 0, 0.1391731, 0.99026805, 0, 0, 0, 1, -0.28, 1.42, 0)
 
 [node name="Upper" type="MeshInstance3D" parent="LeftArm" unique_id=239971326]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.26, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
 material_override = SubResource("StandardMaterial3D_isomo")
 mesh = SubResource("CapsuleMesh_8cfr7")
 
 [node name="Lower" type="MeshInstance3D" parent="LeftArm" unique_id=120910159]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.94, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.48, 0)
 material_override = SubResource("StandardMaterial3D_xafp5")
 mesh = SubResource("CapsuleMesh_arinv")
 
 [node name="Hand" type="MeshInstance3D" parent="LeftArm" unique_id=31038798]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.74, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.68, 0)
 material_override = SubResource("StandardMaterial3D_1n06p")
 mesh = SubResource("SphereMesh_wok6j")
 
 [node name="Shoulder" type="MeshInstance3D" parent="LeftArm" unique_id=745926449]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 material_override = SubResource("StandardMaterial3D_arwuo")
 mesh = SubResource("SphereMesh_xuumh")
 
 [node name="RightArm" type="Node3D" parent="." unique_id=1434234179]
-transform = Transform3D(0.99026805, 0.1391731, 0, -0.1391731, 0.99026805, 0, 0, 0, 1, 0.28, 0, 0)
+transform = Transform3D(0.99026805, 0.1391731, 0, -0.1391731, 0.99026805, 0, 0, 0, 1, 0.28, 1.42, 0)
 
 [node name="Upper" type="MeshInstance3D" parent="RightArm" unique_id=487696400]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.26, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
 material_override = SubResource("StandardMaterial3D_wxn73")
 mesh = SubResource("CapsuleMesh_avsxm")
 
 [node name="Lower" type="MeshInstance3D" parent="RightArm" unique_id=1413552119]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.94, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.48, 0)
 material_override = SubResource("StandardMaterial3D_ombab")
 mesh = SubResource("CapsuleMesh_8e7e4")
 
 [node name="Hand" type="MeshInstance3D" parent="RightArm" unique_id=1385336189]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.74, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.68, 0)
 material_override = SubResource("StandardMaterial3D_u38sh")
 mesh = SubResource("SphereMesh_t732k")
 
 [node name="Shoulder" type="MeshInstance3D" parent="RightArm" unique_id=484358747]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 material_override = SubResource("StandardMaterial3D_6su1a")
 mesh = SubResource("SphereMesh_bcmbe")
 
@@ -316,7 +316,7 @@ mesh = SubResource("BoxMesh_go7fw")
 [node name="Backpack" type="Node3D" parent="." unique_id=740162023]
 
 [node name="Pack" type="MeshInstance3D" parent="Backpack" unique_id=1209904436]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.26, 0.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0.2)
 material_override = SubResource("StandardMaterial3D_w8i5y")
 mesh = SubResource("BoxMesh_11g3r")
 

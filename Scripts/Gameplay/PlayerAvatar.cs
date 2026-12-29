@@ -50,8 +50,8 @@ public partial class PlayerAvatar : Node3D
         float swing = Mathf.Sin(_time * 6f * WalkSpeed) * Mathf.Clamp(WalkSpeed, 0f, 1.5f) * 12f;
         float idle = Mathf.Sin(_time * 1.6f) * 1.2f;
 
-        if (_leftArm != null) _leftArm.RotationDegrees = new Vector3(0f, 0f, 8f - swing + idle);
-        if (_rightArm != null) _rightArm.RotationDegrees = new Vector3(0f, 0f, -8f + swing + idle);
+        if (_leftArm != null) _leftArm.RotationDegrees = new Vector3(swing, 0f, 0f);
+        if (_rightArm != null) _rightArm.RotationDegrees = new Vector3(-swing, 0f, 0f);
         if (_leftLeg != null) _leftLeg.RotationDegrees = new Vector3(swing * 0.6f, 0f, 0f);
         if (_rightLeg != null) _rightLeg.RotationDegrees = new Vector3(-swing * 0.6f, 0f, 0f);
         if (_head != null) _head.RotationDegrees = new Vector3(0f, Mathf.Sin(_time * 0.7f) * 4f, 0f);
