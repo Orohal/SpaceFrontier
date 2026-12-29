@@ -24,6 +24,19 @@ public partial class PlayerAvatar : Node3D
     {
         // Calibration invariant: avatar must always remain unscaled at exactly 1.80 m.
         Scale = Vector3.One;
+        // Brighten suit materials so the 1.80 m body stays visible inside the dark cockpit.
+        foreach (var node in FindChildren("", "MeshInstance3D", true, false))
+        {
+            if (node is MeshInstance3D mi && mi.MaterialOverride is StandardMaterial3D mat)
+            {
+                mat.AlbedoColor = new Color(
+                    Mathf.Clamp(mat.AlbedoColor.R * 2.4f, 0.35f, 0.9f),
+                    Mathf.Clamp(mat.AlbedoColor.G * 2.4f, 0.35f, 0.9f),
+                    Mathf.Clamp(mat.AlbedoColor.B * 2.4f, 0.35f, 0.9f));
+                mat.EmissionEnabled = true;
+                mat.Emission = mat.AlbedoColor * 0.45f;
+            }
+        }
         _leftArm = GetNodeOrNull<Node3D>("LeftArm");
         _rightArm = GetNodeOrNull<Node3D>("RightArm");
         _leftLeg = GetNodeOrNull<Node3D>("LeftLeg");

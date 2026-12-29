@@ -149,8 +149,8 @@ mesh = SubResource("BoxMesh_4rpjj")
 
 [node name="CockpitLight" type="OmniLight3D" parent="Cockpit" unique_id=1863170785]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, -0.2)
-light_color = Color(0.4, 0.7, 1, 1)
-light_energy = 2.0
+light_color = Color(0.5, 0.8, 1, 1)
+light_energy = 4.0
 
 [node name="SpeedLabel" type="Label3D" parent="Cockpit" unique_id=1183374747]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, -1.45)
