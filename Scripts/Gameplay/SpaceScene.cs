@@ -137,7 +137,7 @@ public partial class SpaceScene : Node3D
         }
         _camera.UpdateCamera(local, FindTarget(), delta);
         if (local is not null && _shipViews.TryGetValue(local.Id, out var localView))
-            localView.SetCockpitMode(_camera.Mode == CameraMode.Cockpit);
+            localView.SetCockpitMode(_camera.Mode == CameraMode.Cockpit || localAvatar is not null);
         SyncAvatar(local);
 
         _hudTimer += delta;
