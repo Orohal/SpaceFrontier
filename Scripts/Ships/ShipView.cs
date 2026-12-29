@@ -9,6 +9,8 @@ public partial class ShipView : Node3D
 {
     public EntityId ShipId { get; set; }
     private MeshInstance3D? _shield;
+    private Node3D? _modelNode;
+    private Node3D? _cockpitNode;
 
     public static ShipView Create(ShipState ship)
     {
@@ -25,6 +27,9 @@ public partial class ShipView : Node3D
                 var model = packed.Instantiate<Node3D>();
                 model.Scale = Godot.Vector3.One * scale;
                 view.AddChild(model);
+                // Exterior and cockpit live inside the instantiated scene (e.g. Fighter_02/Model).
+                view._modelNode = model.FindChild("Model", true, false) as Node3D;
+                view._cockpitNode = model.FindChild("Cockpit", true, false) as Node3D;
                 // Add engine glow
                 var engineGlow = new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.3f, Height = 0.6f } };
                 engineGlow.Position = new Godot.Vector3(0f, 0f, 2.3f * scale);
@@ -84,8 +89,8 @@ public partial class ShipView : Node3D
     /// <summary>In cockpit view hide the exterior mesh so the pilot sees space through the frame.</summary>
     public void SetCockpitMode(bool cockpit)
     {
-        GetNodeOrNull<Node3D>("Model").Visible = !cockpit;
-        GetNodeOrNull<Node3D>("Cockpit").Visible = cockpit;
+        if (_modelNode is not null) _modelNode.Visible = !cockpit;
+        if (_cockpitNode is not null) _cockpitNode.Visible = cockpit;
     }
 
     public void UpdateVisual(ShipState ship)

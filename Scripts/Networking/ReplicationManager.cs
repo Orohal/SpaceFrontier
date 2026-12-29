@@ -62,11 +62,11 @@ public partial class ReplicationManager : Node
 
     public void EnqueueCommand(EntityId playerId, PlayerCommand command) => _incoming.Enqueue((playerId, command));
 
-    public Dictionary<EntityId, PlayerCommand> ConsumeCommands()
+    public Dictionary<EntityId, PlayerCommand> ConsumeCommands() => CommandBatch.Merge(DrainIncoming());
+
+    private IEnumerable<(EntityId, PlayerCommand)> DrainIncoming()
     {
-        var result = new Dictionary<EntityId, PlayerCommand>();
-        while (_incoming.TryDequeue(out var item)) result[item.PlayerId] = item.Command;
-        return result;
+        while (_incoming.TryDequeue(out var item)) yield return item;
     }
 
     public void TickReplication(double delta)
