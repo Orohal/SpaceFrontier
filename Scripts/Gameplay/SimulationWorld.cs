@@ -331,8 +331,9 @@ public sealed class SimulationWorld
                     Vector3 localMove = new Vector3(command.Strafe.X, 0f, -command.Thrust) * walkSpeed * dt;
                     if (player.Docked)
                     {
-                        // Avatar walks the station interior corridor (relative to station).
-                        player.AvatarPosition += localMove;
+                        // Avatar walks the station interior corridor, relative to its own facing.
+                        Vector3 worldMove = SpaceMath.Rotate(localMove, player.AvatarOrientation);
+                        player.AvatarPosition += worldMove;
                         Vector3 rel = player.AvatarPosition - stationPos;
                         rel = new Vector3(
                             SpaceMath.Clamp(rel.X, -4f, 4f),
