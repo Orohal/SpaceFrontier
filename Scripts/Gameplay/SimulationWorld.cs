@@ -319,6 +319,8 @@ public sealed class SimulationWorld
                     if (!player.Docked && distToStation < 45f && speed < 8f)
                     {
                         player.Docked = true;
+                        player.AvatarPosition = stationPos + new Vector3(0f, 0f, 5f);
+                        player.AvatarOrientation = Quaternion.Identity;
                         // Pick up the introductory mission at the HQ if not yet started.
                         Missions.AutoStart(MissionDefinition.FirstContact.Id, player.Id);
                     }
@@ -334,7 +336,7 @@ public sealed class SimulationWorld
                         Vector3 rel = player.AvatarPosition - stationPos;
                         rel = new Vector3(
                             SpaceMath.Clamp(rel.X, -4f, 4f),
-                            1.0f,
+                            0f,
                             SpaceMath.Clamp(rel.Z, 2f, 28f));
                         player.AvatarPosition = stationPos + rel;
                         player.AvatarOrientation = SpaceMath.FromEulerDegrees(0f, -command.Rotation.Y * 90f * dt, 0f) * player.AvatarOrientation;
