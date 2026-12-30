@@ -31,7 +31,6 @@ public sealed class IntegrationTests
         Assert.True(world.TryBuildModule(host, ModuleType.ResearchCenter, "int-research", out _));
 
         // Start mission
-        Assert.True(world.TryStartMission(host, "first_contact", "int-mission", out _));
 
         // Run simulation
         var commands = new Dictionary<EntityId, PlayerCommand>

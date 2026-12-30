@@ -23,6 +23,14 @@ public sealed class MissionService
         _permissions = permissions;
     }
 
+    public void AutoStart(string missionId, EntityId participant)
+    {
+        if (!MissionDefinition.Catalog.TryGetValue(missionId, out _)) return;
+        if (_active.ContainsKey(missionId) || _completed.Contains(missionId)) return;
+        _active[missionId] = new MissionProgress { MissionId = missionId };
+        _active[missionId].Participants.Add(participant);
+    }
+
     public bool TryStart(EntityId actor, string missionId, string operationId, long tick, out string reason)
     {
         if (!_operationIds.Add(operationId))
@@ -55,6 +63,23 @@ public sealed class MissionService
     }
 
     public bool IsCompleted(string missionId) => _completed.Contains(missionId);
+
+    public void Restore(IEnumerable<MissionProgress> active, IEnumerable<string> completed)
+    {
+        _active.Clear();
+        _completed.Clear();
+        foreach (var p in active)
+            _active[p.MissionId] = new MissionProgress
+            {
+                MissionId = p.MissionId,
+                Counts = new Dictionary<string, int>(p.Counts, StringComparer.OrdinalIgnoreCase),
+                Elapsed = p.Elapsed,
+                Completed = p.Completed,
+                Failed = p.Failed,
+                Participants = new HashSet<EntityId>(p.Participants)
+            };
+        foreach (var c in completed) _completed.Add(c);
+    }
 
     public int ActiveCount => _active.Count;
 

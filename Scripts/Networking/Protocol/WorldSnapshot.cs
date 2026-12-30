@@ -29,6 +29,7 @@ public sealed class WorldSnapshot
     public Dictionary<string, float> Technologies { get; set; } = [];
     public Dictionary<string, float> Relations { get; set; } = [];
     public List<MissionProgress> Missions { get; set; } = [];
+    public List<string> CompletedMissions { get; set; } = [];
     public List<AuditEntry> AuditLog { get; set; } = [];
     public List<string> Events { get; set; } = [];
     public List<string> CompletedOperations { get; set; } = [];

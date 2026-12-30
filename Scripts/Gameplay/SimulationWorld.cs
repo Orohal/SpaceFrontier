@@ -171,6 +171,9 @@ public sealed class SimulationWorld
             if (Players.Count == 0) HostPlayerId = playerId;
             var role = Players.Count == 0 ? Role.StationCommander : Role.CrewMember;
             Permissions.SetRole(playerId, role);
+            // Auto-start the introductory mission for the first (host) player (no permission audit).
+            if (Players.Count == 0)
+                Missions.AutoStart(MissionDefinition.FirstContact.Id, playerId);
 
             var player = new PlayerState
             {
@@ -312,22 +315,50 @@ public sealed class SimulationWorld
                 }
                 if (player.AvatarActive && player.HasAvatar)
                 {
-                    // Avatar walks inside the enlarged hull, relative to ship orientation.
-                    const float walkSpeed = 3.0f;
+                    // Docking detection: a slow ship near the station docking collar docks.
+                    Vector3 stationPos = new(Station.Position.X, Station.Position.Y, Station.Position.Z);
+                    float distToStation = Vector3.Distance(ship.Position, stationPos);
+                    float speed = ship.Velocity.Length();
+                    if (!player.Docked && distToStation < 45f && speed < 8f)
+                        player.Docked = true;
+                    if (player.Docked && speed > 15f)
+                        player.Docked = false;
+
+                    const float walkSpeed = 2.4f;
                     Vector3 localMove = new Vector3(command.Strafe.X, 0f, -command.Thrust) * walkSpeed * dt;
-                    Vector3 worldMove = SpaceMath.Rotate(localMove, ship.Orientation);
-                    player.AvatarPosition += worldMove;
-                    // Clamp avatar to ship interior (approx 5m x 2.2m x 6m around ship center).
-                    Vector3 rel = SpaceMath.RotateInverse(player.AvatarPosition - ship.Position, ship.Orientation);
-                    rel = new Vector3(
-                        SpaceMath.Clamp(rel.X, -1.05f, 1.05f),
-                        0.90f,
-                        SpaceMath.Clamp(rel.Z, -1.65f, 1.35f));
-                    player.AvatarPosition = ship.Position + SpaceMath.Rotate(rel, ship.Orientation);
-                    player.AvatarOrientation = ship.Orientation * SpaceMath.FromEulerDegrees(0f, -command.Rotation.Y * 90f * dt, 0f);
-                    ship.Velocity = Vector3.Zero;
-                    ship.AngularVelocity = Vector3.Zero;
-                    ship.WantsFire = false;
+                    if (player.Docked)
+                    {
+                        // Avatar walks the station interior corridor (relative to station).
+                        player.AvatarPosition += localMove;
+                        Vector3 rel = player.AvatarPosition - stationPos;
+                        rel = new Vector3(
+                            SpaceMath.Clamp(rel.X, -4f, 4f),
+                            1.0f,
+                            SpaceMath.Clamp(rel.Z, 2f, 28f));
+                        player.AvatarPosition = stationPos + rel;
+                        player.AvatarOrientation = SpaceMath.FromEulerDegrees(0f, -command.Rotation.Y * 90f * dt, 0f) * player.AvatarOrientation;
+                        // Park the docked ship at the collar.
+                        ship.Position = new Vector3(0f, 0f, 15f);
+                        ship.Velocity = Vector3.Zero;
+                        ship.AngularVelocity = Vector3.Zero;
+                        ship.WantsFire = false;
+                    }
+                    else
+                    {
+                        // Avatar walks inside the ship hull.
+                        Vector3 worldMove = SpaceMath.Rotate(localMove, ship.Orientation);
+                        player.AvatarPosition += worldMove;
+                        Vector3 rel = SpaceMath.RotateInverse(player.AvatarPosition - ship.Position, ship.Orientation);
+                        rel = new Vector3(
+                            SpaceMath.Clamp(rel.X, -0.95f, 0.95f),
+                            0.90f,
+                            SpaceMath.Clamp(rel.Z, -1.5f, 1.2f));
+                        player.AvatarPosition = ship.Position + SpaceMath.Rotate(rel, ship.Orientation);
+                        player.AvatarOrientation = ship.Orientation * SpaceMath.FromEulerDegrees(0f, -command.Rotation.Y * 90f * dt, 0f);
+                        ship.Velocity = Vector3.Zero;
+                        ship.AngularVelocity = Vector3.Zero;
+                        ship.WantsFire = false;
+                    }
                 }
                 else
                 {
@@ -490,7 +521,7 @@ public sealed class SimulationWorld
                 {
                     Id = p.Id, Name = p.Name, PeerId = p.PeerId,
                     Role = Permissions.GetRole(p.Id) ?? p.Role,
-                    ActiveShipId = p.ActiveShipId, Kills = p.Kills,
+                    ActiveShipId = p.ActiveShipId, Kills = p.Kills, Docked = p.Docked,
                     MissionsCompleted = p.MissionsCompleted,
                     ReconnectToken = p.ReconnectToken, LastSeen = p.LastSeen,
                     Connected = p.Connected
@@ -501,6 +532,7 @@ public sealed class SimulationWorld
                 Technologies = new Dictionary<string, float>(Economy.Technologies),
                 Relations = Diplomacy.Factions.Values.ToDictionary(f => f.Id, f => f.Relations.GetValueOrDefault("player_shared")),
                 Missions = Missions.Active.Values.ToList(),
+                CompletedMissions = Missions.Completed.ToList(),
                 AuditLog = Permissions.AuditLog.ToList(),
                 Events = _events.ToList(),
                 CompletedOperations = Builder.CompletedOperations.ToList()
@@ -552,6 +584,8 @@ public sealed class SimulationWorld
 
             _events.Clear();
             _events.AddRange(snapshot.Events);
+
+            Missions.Restore(snapshot.Missions, snapshot.CompletedMissions);
         }
     }
 

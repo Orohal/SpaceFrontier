@@ -12,6 +12,8 @@ public sealed class PlayerState
     public EntityId ActiveShipId { get; set; }
     /// <summary>True when the player controls the 1.80 m avatar inside the ship instead of piloting.</summary>
     public bool AvatarActive { get; set; }
+    /// <summary>True when the player's ship is docked at a station; avatar then walks the station interior.</summary>
+    public bool Docked { get; set; }
     public System.Numerics.Vector3 AvatarPosition { get; set; }
     public System.Numerics.Quaternion AvatarOrientation { get; set; } = System.Numerics.Quaternion.Identity;
     public bool HasAvatar { get; set; } = true;
