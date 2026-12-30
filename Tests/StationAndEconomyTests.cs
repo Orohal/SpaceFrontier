@@ -126,6 +126,7 @@ public sealed class StationAndEconomyTests
         var world = new SimulationWorld();
         var host = EntityId.Parse(world.TryJoin(1, "Host", Guid.NewGuid()).PlayerId);
         int researchBefore = world.Resources.ResearchData;
+        Assert.True(world.TryStartMission(host, "first_contact", "mission-1", out _));
         for (int i = 0; i < 120; i++) world.Step(0.05f, new Dictionary<EntityId, PlayerCommand>());
         Assert.Contains("first_contact", world.Missions.Completed);
         Assert.True(world.Resources.ResearchData > researchBefore);

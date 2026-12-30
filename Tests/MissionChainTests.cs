@@ -16,6 +16,7 @@ public sealed class MissionChainTests
         var host = EntityId.Parse(world.TryJoin(1, "Host", Guid.NewGuid()).PlayerId);
         int researchBefore = world.Resources.ResearchData;
 
+        Assert.True(world.TryStartMission(host, "first_contact", "mc-1", out _));
         // Advance first_contact
         world.Missions.Advance("first_contact", "patrol");
         Assert.Contains("first_contact", world.Missions.Completed);

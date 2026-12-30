@@ -171,9 +171,6 @@ public sealed class SimulationWorld
             if (Players.Count == 0) HostPlayerId = playerId;
             var role = Players.Count == 0 ? Role.StationCommander : Role.CrewMember;
             Permissions.SetRole(playerId, role);
-            // Auto-start the introductory mission for the first (host) player (no permission audit).
-            if (Players.Count == 0)
-                Missions.AutoStart(MissionDefinition.FirstContact.Id, playerId);
 
             var player = new PlayerState
             {
@@ -320,7 +317,11 @@ public sealed class SimulationWorld
                     float distToStation = Vector3.Distance(ship.Position, stationPos);
                     float speed = ship.Velocity.Length();
                     if (!player.Docked && distToStation < 45f && speed < 8f)
+                    {
                         player.Docked = true;
+                        // Pick up the introductory mission at the HQ if not yet started.
+                        Missions.AutoStart(MissionDefinition.FirstContact.Id, player.Id);
+                    }
                     if (player.Docked && speed > 15f)
                         player.Docked = false;
 
