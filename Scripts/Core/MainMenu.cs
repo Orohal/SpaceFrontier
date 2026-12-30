@@ -55,12 +55,19 @@ public partial class MainMenu : Control
         };
         AddChild(bg);
 
+        // Responsive: center the panel and let it size to its content instead of fixed offsets.
+        var center = new CenterContainer
+        {
+            AnchorRight = 1f, AnchorBottom = 1f,
+            GrowHorizontal = Control.GrowDirection.Both,
+            GrowVertical = Control.GrowDirection.Both
+        };
+        AddChild(center);
         var panel = new PanelContainer
         {
-            AnchorLeft = 0.5f, AnchorTop = 0.5f, AnchorRight = 0.5f, AnchorBottom = 0.5f,
-            OffsetLeft = -260, OffsetTop = -250, OffsetRight = 260, OffsetBottom = 250
+            CustomMinimumSize = new Vector2(520, 0)
         };
-        AddChild(panel);
+        center.AddChild(panel);
 
         var margin = new MarginContainer();
         margin.AddThemeConstantOverride("margin_left", 24);
