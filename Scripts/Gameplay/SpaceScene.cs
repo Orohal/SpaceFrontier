@@ -1,4 +1,5 @@
 using Godot;
+using SpaceFrontier.Audio;
 using SpaceFrontier.Core;
 using SpaceFrontier.Networking;
 using SpaceFrontier.Networking.Protocol;
@@ -20,6 +21,8 @@ public partial class SpaceScene : Node3D
     private SectorMap _sectorMap = null!;
     private readonly Dictionary<EntityId, ShipView> _shipViews = [];
     private readonly Dictionary<EntityId, MeshInstance3D> _projectileViews = [];
+    private readonly HashSet<EntityId> _knownProjectiles = [];
+    private readonly HashSet<EntityId> _knownExplosions = [];
     private EntityId? _targetId;
     private bool _mouseFlight;
     private float _mousePitch;
@@ -125,6 +128,7 @@ public partial class SpaceScene : Node3D
 
         SyncShipVisuals(local, delta);
         SyncProjectiles();
+        SyncExplosions();
         _stationView.Sync(_net.World.Station, delta);
         _camera.FollowShipId = local?.Id;
         _camera.TargetShipId = _targetId;
@@ -324,6 +328,16 @@ public partial class SpaceScene : Node3D
 
         foreach (var p in projectiles)
         {
+            if (!_knownProjectiles.Contains(p.Id))
+            {
+                _knownProjectiles.Add(p.Id);
+                PlaySound(p.WeaponType switch
+                {
+                    Combat.WeaponType.Plasma => AudioFX.Plasma(),
+                    Combat.WeaponType.Missile or Combat.WeaponType.Torpedo => AudioFX.Rocket(),
+                    _ => AudioFX.Laser()
+                }, new Vector3(p.Position.X, p.Position.Y, p.Position.Z));
+            }
             if (!_projectileViews.TryGetValue(p.Id, out var mesh))
             {
                 mesh = new MeshInstance3D
@@ -343,7 +357,42 @@ public partial class SpaceScene : Node3D
             mesh.Position = new Godot.Vector3(p.Position.X, p.Position.Y, p.Position.Z);
         }
         foreach (var (id, mesh) in _projectileViews.ToArray())
-            if (projectiles.All(p => p.Id != id)) { mesh.QueueFree(); _projectileViews.Remove(id); }
+            if (projectiles.All(p => p.Id != id)) { mesh.QueueFree(); _projectileViews.Remove(id); _knownProjectiles.Remove(id); }
+
+        // Track removed projectiles (cleanup known set).
+        foreach (var id in _knownProjectiles.ToArray())
+            if (projectiles.All(p => p.Id != id)) _knownProjectiles.Remove(id);
+    }
+
+    private void SyncExplosions()
+    {
+        var explosions = _net.IsHost
+            ? _net.World.Combat.Explosions.ToList()
+            : []; // clients receive explosions via events; play sound on ShipDestroyed event instead
+
+        foreach (var ex in explosions)
+        {
+            if (_knownExplosions.Contains(ex.Id)) continue;
+            _knownExplosions.Add(ex.Id);
+            PlaySound(AudioFX.Explosion(), new Vector3(ex.Position.X, ex.Position.Y, ex.Position.Z));
+        }
+        foreach (var id in _knownExplosions.ToArray())
+            if (explosions.All(e => e.Id != id)) _knownExplosions.Remove(id);
+    }
+
+    private void PlaySound(AudioStream stream, Vector3 position)
+    {
+        var player = new AudioStreamPlayer3D
+        {
+            Stream = stream,
+            Position = position,
+            VolumeDb = -6f,
+            MaxDistance = 2000f,
+            AttenuationModel = AudioStreamPlayer3D.AttenuationModelEnum.InverseDistance
+        };
+        AddChild(player);
+        player.Play();
+        player.Finished += () => player.QueueFree();
     }
 
     public override void _ExitTree()
