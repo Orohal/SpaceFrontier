@@ -319,10 +319,13 @@ public sealed class SimulationWorld
                     if (!player.Docked && distToStation < 45f && speed < 8f)
                     {
                         player.Docked = true;
-                        player.AvatarPosition = stationPos + new Vector3(0f, 0f, 5f);
+                        player.HqZone = HqZone.LandingBay;
+                        var spawn = HqZones.Spawn(HqZone.LandingBay);
+                        player.AvatarPosition = stationPos + spawn;
                         player.AvatarOrientation = Quaternion.Identity;
                         // Pick up the introductory mission at the HQ if not yet started.
                         Missions.AutoStart(MissionDefinition.FirstContact.Id, player.Id);
+                        _events.Add($"PlayerDocked:{player.Name}:{HqZone.LandingBay}");
                     }
                     if (player.Docked && speed > 15f)
                         player.Docked = false;
@@ -331,18 +334,19 @@ public sealed class SimulationWorld
                     Vector3 localMove = new Vector3(command.Strafe.X, 0f, -command.Thrust) * walkSpeed * dt;
                     if (player.Docked)
                     {
-                        // Avatar walks the station interior corridor, relative to its own facing.
+                        // Avatar walks inside the current HQ zone, relative to its own facing.
                         Vector3 worldMove = SpaceMath.Rotate(localMove, player.AvatarOrientation);
                         player.AvatarPosition += worldMove;
+                        var bounds = HqZones.Bounds(player.HqZone);
                         Vector3 rel = player.AvatarPosition - stationPos;
                         rel = new Vector3(
-                            SpaceMath.Clamp(rel.X, -4f, 4f),
+                            SpaceMath.Clamp(rel.X, bounds.MinX, bounds.MaxX),
                             0f,
-                            SpaceMath.Clamp(rel.Z, 2f, 28f));
+                            SpaceMath.Clamp(rel.Z, bounds.MinZ, bounds.MaxZ));
                         player.AvatarPosition = stationPos + rel;
                         player.AvatarOrientation = SpaceMath.FromEulerDegrees(0f, -command.Rotation.Y * 90f * dt, 0f) * player.AvatarOrientation;
-                        // Park the docked ship at the collar.
-                        ship.Position = new Vector3(0f, 0f, 15f);
+                        // Park the docked ship on the landing bay deck.
+                        ship.Position = stationPos + new Vector3(0f, 2.5f, -35f);
                         ship.Velocity = Vector3.Zero;
                         ship.AngularVelocity = Vector3.Zero;
                         ship.WantsFire = false;
@@ -485,6 +489,36 @@ public sealed class SimulationWorld
         lock (_sync) return Builder.TryUpgrade(actor, moduleId, operationId, Tick, out reason);
     }
 
+    /// <summary>Authoritative teleporter: move a docked player's avatar between HQ zones.</summary>
+    public bool TryTeleportHqZone(EntityId actor, string zoneName, out string reason)
+    {
+        lock (_sync)
+        {
+            if (!Players.TryGetValue(actor, out var player) || !player.Connected)
+            {
+                reason = "Spieler nicht verbunden";
+                return false;
+            }
+            if (!player.Docked)
+            {
+                reason = "Erst an der HQ-Landebucht andocken";
+                return false;
+            }
+            if (!HqZones.TryParse(zoneName, out var zone))
+            {
+                reason = "Unbekannte HQ-Zone";
+                return false;
+            }
+            Vector3 stationPos = new(Station.Position.X, Station.Position.Y, Station.Position.Z);
+            player.HqZone = zone;
+            player.AvatarPosition = stationPos + HqZones.Spawn(zone);
+            player.AvatarOrientation = Quaternion.Identity;
+            _events.Add($"HqTeleport:{player.Name}:{zone}");
+            reason = "OK";
+            return true;
+        }
+    }
+
     public bool TryStartMission(EntityId actor, string missionId, string operationId, out string reason)
     {
         lock (_sync) return Missions.TryStart(actor, missionId, operationId, Tick, out reason);
@@ -526,6 +560,7 @@ public sealed class SimulationWorld
                     Id = p.Id, Name = p.Name, PeerId = p.PeerId,
                     Role = Permissions.GetRole(p.Id) ?? p.Role,
                     ActiveShipId = p.ActiveShipId, Kills = p.Kills, Docked = p.Docked,
+                    HqZone = p.HqZone,
                     MissionsCompleted = p.MissionsCompleted,
                     ReconnectToken = p.ReconnectToken, LastSeen = p.LastSeen,
                     Connected = p.Connected

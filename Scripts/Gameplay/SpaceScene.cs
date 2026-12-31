@@ -72,6 +72,7 @@ public partial class SpaceScene : Node3D
             // F4 cycles HQ front / profile / plan inspection views; F6 toggles orthographic reference planes.
             if (key.Keycode == Key.F4) { _camera.CycleHqInspection(); MakeCurrentCamera(); }
             if (key.Keycode == Key.F6) _stationView.ShowReferencePlanes = !_stationView.ShowReferencePlanes;
+            if (key.Keycode == Key.F7) _hud.ToggleHqZoneMenu();
         }
         if (@event.IsActionPressed("camera_next")) _camera.CycleMode();
         if (@event.IsActionPressed("ship_target_next")) CycleTarget();

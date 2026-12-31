@@ -124,18 +124,20 @@ public partial class StationHeadquarters : Node3D
                 new Vector3(Mathf.Cos(angle) * 150f, Mathf.Sin(angle) * 150f, D(25f))));
         }
 
-        // Forward command / docking sphere (radius 190 m, center at Z = -190 m).
+        // Forward command sphere (radius 190 m, center at Z = -260 m): its front surface
+        // at Z = -70 m forms the rear bulkhead of the open Landebucht (Z = +20 .. -70).
         front.AddChild(Mesh(new SphereMesh { Radius = 190f, Height = 380f },
             Mat(new Color(0.32f, 0.58f, 0.82f), 0.45f, 0.35f, 0.12f, TexDocking, 6f, 6f, TexDockingNormal),
-            "DockingSphere", new Vector3(0f, 0f, D(190f))));
+            "DockingSphere", new Vector3(0f, 0f, D(260f))));
 
         // Command neck connecting sphere to rotating cylinder.
-        float neckLength = FrontSectionLength - 380f;
+        const float neckStart = 450f;
+        float neckLength = FrontSectionLength - neckStart;
         front.AddChild(Mesh(new CylinderMesh
             {
                 TopRadius = 120f, BottomRadius = 150f, Height = neckLength, RadialSegments = 24
             }, Mat(new Color(0.28f, 0.42f, 0.58f), 0.5f, 0.4f, 0f, TexHull, 4f, 2f, TexHullNormal, TexHullRough),
-            "CommandNeck", new Vector3(0f, 0f, D(380f + neckLength * 0.5f)),
+            "CommandNeck", new Vector3(0f, 0f, D(neckStart + neckLength * 0.5f)),
             new Vector3(90f, 0f, 0f)));
 
         // C&C bridge fins (non-rotating).

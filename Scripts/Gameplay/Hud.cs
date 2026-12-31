@@ -20,6 +20,7 @@ public partial class Hud : Control
     private PanelContainer? _buildPanel;
     private bool _buildVisible;
     private PanelContainer? _consolePanel;
+    private PanelContainer? _zonePanel;
     private bool _consoleVisible;
     private readonly List<string> _consoleLog = [];
     private RichTextLabel? _consoleLabel;
@@ -92,6 +93,45 @@ public partial class Hud : Control
         if (_consolePanel != null) _consolePanel.Visible = _consoleVisible;
     }
 
+    public void ToggleHqZoneMenu()
+    {
+        if (_zonePanel == null)
+        {
+            _zonePanel = BuildZonePanel();
+            AddChild(_zonePanel);
+        }
+        _zonePanel.Visible = !_zonePanel.Visible;
+    }
+
+    private PanelContainer BuildZonePanel()
+    {
+        var panel = new PanelContainer();
+        panel.SetAnchorsPreset(LayoutPreset.Center);
+        panel.OffsetLeft = -210; panel.OffsetTop = -160; panel.OffsetRight = 210; panel.OffsetBottom = 160;
+        var box = new VBoxContainer();
+        box.AddChild(new Label { Text = "HQ-Teleporter · Zone waehlen" });
+        foreach (var zone in SpaceFrontier.Stations.HqZones.All)
+        {
+            var button = new Button { Text = SpaceFrontier.Stations.HqZones.Title(zone) + " teleportieren" };
+            var captured = zone;
+            button.Pressed += () => SubmitTeleport(captured);
+            box.AddChild(button);
+        }
+        var close = new Button { Text = "Schliessen" };
+        close.Pressed += () => _zonePanel!.Visible = false;
+        box.AddChild(close);
+        panel.AddChild(box);
+        return panel;
+    }
+
+    private void SubmitTeleport(SpaceFrontier.Stations.HqZone zone)
+    {
+        var action = new ClientAction("TeleportHqZone", zone.ToString(), Guid.NewGuid().ToString("N"));
+        if (_net.IsHost) _net.ExecuteAuthoritativeAction(_net.LocalPlayerId, action);
+        else _net.Lobby.SubmitAction(action);
+        if (_zonePanel != null) _zonePanel.Visible = false;
+    }
+
     public void ToggleBuildPanel()
     {
         _buildVisible = !_buildVisible;
@@ -127,7 +167,7 @@ public partial class Hud : Control
         panel.AddChild(scroll);
         _consoleLog.Add("[Console] F3 = Console ein/aus");
         _consoleLog.Add("[Console] B = Stationsbau | K = Sektor-Karte");
-        _consoleLog.Add("[Console] Tab = Kamera | T = Ziel | M = Mouse-Flight");
+        _consoleLog.Add("[Console] Tab = Kamera | T = Ziel | M = Mouse-Flight | F7 = HQ-Teleporter");
         _consoleLabel.Text = string.Join("\n", _consoleLog);
         return panel;
     }

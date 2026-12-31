@@ -14,6 +14,7 @@ public sealed class PlayerState
     public bool AvatarActive { get; set; }
     /// <summary>True when the player's ship is docked at a station; avatar then walks the station interior.</summary>
     public bool Docked { get; set; }
+    public SpaceFrontier.Stations.HqZone HqZone { get; set; } = SpaceFrontier.Stations.HqZone.LandingBay;
     public System.Numerics.Vector3 AvatarPosition { get; set; }
     public System.Numerics.Quaternion AvatarOrientation { get; set; } = System.Numerics.Quaternion.Identity;
     public bool HasAvatar { get; set; } = true;

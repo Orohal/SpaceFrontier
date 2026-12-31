@@ -43,45 +43,8 @@ public partial class StationView : Node3D
             Position = new Vector3(0f, 0f, 80f)
         });
 
-        // Simple station interior corridor near the docking bay (walkable when docked).
-        var corridor = new Node3D { Name = "InteriorCorridor" };
-        corridor.AddChild(new MeshInstance3D
-        {
-            Name = "Floor",
-            Mesh = new BoxMesh { Size = new Vector3(8f, 0.2f, 28f) },
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.35f, 0.4f, 0.5f), Metallic = 0.4f, Roughness = 0.6f },
-            Position = new Vector3(0f, 0f, 15f)
-        });
-        corridor.AddChild(new MeshInstance3D
-        {
-            Name = "Ceiling",
-            Mesh = new BoxMesh { Size = new Vector3(8f, 0.2f, 28f) },
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.25f, 0.3f, 0.4f), Metallic = 0.4f, Roughness = 0.6f },
-            Position = new Vector3(0f, 2.4f, 15f)
-        });
-        corridor.AddChild(new MeshInstance3D
-        {
-            Name = "WallLeft",
-            Mesh = new BoxMesh { Size = new Vector3(0.2f, 2.4f, 28f) },
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.3f, 0.35f, 0.45f), Metallic = 0.4f, Roughness = 0.5f },
-            Position = new Vector3(-4f, 1.2f, 15f)
-        });
-        corridor.AddChild(new MeshInstance3D
-        {
-            Name = "WallRight",
-            Mesh = new BoxMesh { Size = new Vector3(0.2f, 2.4f, 28f) },
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.3f, 0.35f, 0.45f), Metallic = 0.4f, Roughness = 0.5f },
-            Position = new Vector3(4f, 1.2f, 15f)
-        });
-        corridor.AddChild(new OmniLight3D
-        {
-            Name = "CorridorLight",
-            LightColor = new Color(0.6f, 0.8f, 1f),
-            LightEnergy = 3f,
-            OmniRange = 30f,
-            Position = new Vector3(0f, 2f, 15f)
-        });
-        AddChild(corridor);
+        // Walkable HQ interior: Landebucht, Markt/Atrium, Kontrollzentrum + teleporter pads.
+        AddChild(StationInterior.Build());
     }
 
     public void Sync(StationState station, double delta)

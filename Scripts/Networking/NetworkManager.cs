@@ -197,6 +197,9 @@ public partial class NetworkManager : Node
             case "StartMission":
                 ok = World.TryStartMission(actor, action.Value, action.OperationId, out reason);
                 break;
+            case "TeleportHqZone":
+                ok = World.TryTeleportHqZone(actor, action.Value, out reason);
+                break;
             case "DepositResources":
                 ok = World.Economy.TryDeposit(actor, new SpaceFrontier.Economy.ResourceSet { Alloy = Math.Max(0, action.Amount) },
                     World.Tick, out reason);
