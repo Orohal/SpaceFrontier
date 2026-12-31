@@ -200,6 +200,9 @@ public partial class NetworkManager : Node
             case "TeleportHqZone":
                 ok = World.TryTeleportHqZone(actor, action.Value, out reason);
                 break;
+            case "UndockHq":
+                ok = World.TryUndockHq(actor, out reason);
+                break;
             case "DepositResources":
                 ok = World.Economy.TryDeposit(actor, new SpaceFrontier.Economy.ResourceSet { Alloy = Math.Max(0, action.Amount) },
                     World.Tick, out reason);

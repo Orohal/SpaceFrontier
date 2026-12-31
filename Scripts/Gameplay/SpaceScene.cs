@@ -407,6 +407,10 @@ public partial class SpaceScene : Node3D
 
     private void OnWorldEvent(string message)
     {
+        if (message.StartsWith("AutoLanding:"))
+            _hud.ShowBanner("Automatische Landung");
+        if (message.StartsWith("HqUndock:"))
+            _hud.ShowBanner("Ablegen · Steuerung uebernommen");
         if (message.StartsWith("ShipDestroyed:") && _targetId is not null && message.Contains(_targetId.Value.ToString()))
             _targetId = null;
     }

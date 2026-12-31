@@ -24,6 +24,8 @@ public partial class Hud : Control
     private bool _consoleVisible;
     private readonly List<string> _consoleLog = [];
     private RichTextLabel? _consoleLabel;
+    private Label? _banner;
+    private double _bannerTimeLeft;
 
     public Hud(NetworkManager net)
     {
@@ -75,6 +77,17 @@ public partial class Hud : Control
         AddChild(_buildPanel);
         _consolePanel = BuildConsolePanel();
         AddChild(_consolePanel);
+
+        _banner = new Label
+        {
+            Text = "",
+            Visible = false,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Modulate = new Color(0.4f, 0.95f, 1f)
+        };
+        _banner.SetAnchorsPreset(LayoutPreset.CenterTop);
+        _banner.OffsetTop = 110;
+        AddChild(_banner);
     }
 
     public void PushMessage(string message)
@@ -91,6 +104,23 @@ public partial class Hud : Control
     {
         _consoleVisible = !_consoleVisible;
         if (_consolePanel != null) _consolePanel.Visible = _consoleVisible;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_bannerTimeLeft > 0)
+        {
+            _bannerTimeLeft -= delta;
+            if (_bannerTimeLeft <= 0 && _banner != null) _banner.Visible = false;
+        }
+    }
+
+    public void ShowBanner(string text, double seconds = 3.5)
+    {
+        if (_banner == null) return;
+        _banner.Text = text;
+        _banner.Visible = true;
+        _bannerTimeLeft = seconds;
     }
 
     public void ToggleHqZoneMenu()
@@ -117,6 +147,15 @@ public partial class Hud : Control
             button.Pressed += () => SubmitTeleport(captured);
             box.AddChild(button);
         }
+        var undock = new Button { Text = "Ablegen / Starten" };
+        undock.Pressed += () =>
+        {
+            var action = new ClientAction("UndockHq", "", Guid.NewGuid().ToString("N"));
+            if (_net.IsHost) _net.ExecuteAuthoritativeAction(_net.LocalPlayerId, action);
+            else _net.Lobby.SubmitAction(action);
+            if (_zonePanel != null) _zonePanel.Visible = false;
+        };
+        box.AddChild(undock);
         var close = new Button { Text = "Schliessen" };
         close.Pressed += () => _zonePanel!.Visible = false;
         box.AddChild(close);

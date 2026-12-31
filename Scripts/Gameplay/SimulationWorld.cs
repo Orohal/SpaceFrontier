@@ -298,6 +298,27 @@ public sealed class SimulationWorld
                 }
                 _lastSequence[playerId] = command.Sequence;
                 _lastCommands[playerId] = command;
+
+                // Automatic landing when the ship enters HQ proximity: control passes to the station.
+                Vector3 stationPos = new(Station.Position.X, Station.Position.Y, Station.Position.Z);
+                if (!player.Docked && Vector3.Distance(ship.Position, stationPos) < 90f)
+                {
+                    player.Docked = true;
+                    player.HqZone = HqZone.LandingBay;
+                    player.AvatarPosition = stationPos + HqZones.Spawn(HqZone.LandingBay);
+                    player.AvatarOrientation = Quaternion.Identity;
+                    Missions.AutoStart(MissionDefinition.FirstContact.Id, player.Id);
+                    _events.Add($"AutoLanding:{player.Name}");
+                    _events.Add($"PlayerDocked:{player.Name}:{HqZone.LandingBay}");
+                }
+                if (player.Docked)
+                {
+                    ship.Position = stationPos + new Vector3(0f, 2.5f, -35f);
+                    ship.Velocity = Vector3.Zero;
+                    ship.AngularVelocity = Vector3.Zero;
+                    ship.WantsFire = false;
+                }
+
                 if (command.ToggleAvatar && player.HasAvatar)
                 {
                     player.AvatarActive = !player.AvatarActive;
@@ -312,24 +333,6 @@ public sealed class SimulationWorld
                 }
                 if (player.AvatarActive && player.HasAvatar)
                 {
-                    // Docking detection: a slow ship near the station docking collar docks.
-                    Vector3 stationPos = new(Station.Position.X, Station.Position.Y, Station.Position.Z);
-                    float distToStation = Vector3.Distance(ship.Position, stationPos);
-                    float speed = ship.Velocity.Length();
-                    if (!player.Docked && distToStation < 45f && speed < 8f)
-                    {
-                        player.Docked = true;
-                        player.HqZone = HqZone.LandingBay;
-                        var spawn = HqZones.Spawn(HqZone.LandingBay);
-                        player.AvatarPosition = stationPos + spawn;
-                        player.AvatarOrientation = Quaternion.Identity;
-                        // Pick up the introductory mission at the HQ if not yet started.
-                        Missions.AutoStart(MissionDefinition.FirstContact.Id, player.Id);
-                        _events.Add($"PlayerDocked:{player.Name}:{HqZone.LandingBay}");
-                    }
-                    if (player.Docked && speed > 15f)
-                        player.Docked = false;
-
                     const float walkSpeed = 2.4f;
                     Vector3 localMove = new Vector3(command.Strafe.X, 0f, -command.Thrust) * walkSpeed * dt;
                     if (player.Docked)
@@ -368,7 +371,7 @@ public sealed class SimulationWorld
                         ship.WantsFire = false;
                     }
                 }
-                else
+                else if (!player.Docked)
                 {
                     ship.WantsFire = command.Fire;
                     ship.TargetId = command.TargetId;
@@ -487,6 +490,39 @@ public sealed class SimulationWorld
     public bool TryUpgradeModule(EntityId actor, Guid moduleId, string operationId, out string reason)
     {
         lock (_sync) return Builder.TryUpgrade(actor, moduleId, operationId, Tick, out reason);
+    }
+
+    /// <summary>Authoritative undock: release the ship from the landing bay into the approach zone.</summary>
+    public bool TryUndockHq(EntityId actor, out string reason)
+    {
+        lock (_sync)
+        {
+            if (!Players.TryGetValue(actor, out var player) || !player.Connected)
+            {
+                reason = "Spieler nicht verbunden";
+                return false;
+            }
+            if (!player.Docked)
+            {
+                reason = "Schiff ist nicht angedockt";
+                return false;
+            }
+            if (!Ships.TryGetValue(player.ActiveShipId, out var ship) || !ship.Alive)
+            {
+                reason = "Kein aktives Schiff";
+                return false;
+            }
+            Vector3 stationPos = new(Station.Position.X, Station.Position.Y, Station.Position.Z);
+            player.Docked = false;
+            player.AvatarActive = false;
+            ship.Position = stationPos + new Vector3(0f, 12f, 130f);
+            ship.Velocity = Vector3.Zero;
+            ship.AngularVelocity = Vector3.Zero;
+            ship.Orientation = Quaternion.Identity;
+            _events.Add($"HqUndock:{player.Name}");
+            reason = "OK";
+            return true;
+        }
     }
 
     /// <summary>Authoritative teleporter: move a docked player's avatar between HQ zones.</summary>

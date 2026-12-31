@@ -49,5 +49,37 @@ public sealed class HqInteriorTests
 
         // Invalid zone rejected.
         Assert.False(world.TryTeleportHqZone(playerId, "unknown", out _));
+
+        // Undock releases control back to the player.
+        Assert.True(world.TryUndockHq(playerId, out string undockReason), undockReason);
+        Assert.False(world.Players[playerId].Docked);
+        Assert.False(world.Players[playerId].AvatarActive);
+    }
+
+    [Fact]
+    public void Ship_AutoDocksInHqProximityWithoutAvatarMode()
+    {
+        var world = new SimulationWorld();
+        var playerId = EntityId.Parse(world.TryJoin(1, "Host", Guid.NewGuid()).PlayerId);
+        var ship = world.GetPlayerShip(playerId)!;
+
+        // Fly into HQ proximity with thrust, no ToggleAvatar command.
+        ship.Position = new Vector3(0f, 12f, 80f);
+        world.Step(0.05f, new Dictionary<EntityId, PlayerCommand>
+        {
+            [playerId] = new PlayerCommand { Sequence = 1, Thrust = 1f }
+        });
+
+        Assert.True(world.Players[playerId].Docked, "Schiff muss automatisch andocken");
+        Assert.Equal(new Vector3(0f, 2.5f, -35f), ship.Position);
+        Assert.Equal(Vector3.Zero, ship.Velocity);
+        Assert.Contains(world.Events, e => e.StartsWith("AutoLanding:"));
+
+        // Subsequent flight input must not move the docked ship.
+        world.Step(0.05f, new Dictionary<EntityId, PlayerCommand>
+        {
+            [playerId] = new PlayerCommand { Sequence = 2, Thrust = 1f }
+        });
+        Assert.Equal(new Vector3(0f, 2.5f, -35f), ship.Position);
     }
 }
