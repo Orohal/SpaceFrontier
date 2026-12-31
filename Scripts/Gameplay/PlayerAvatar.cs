@@ -20,21 +20,32 @@ public partial class PlayerAvatar : Node3D
 
     public float WalkSpeed { get; set; } = 1f;
 
+    private static Texture2D? LoadTex(string path) =>
+        ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
+
     public override void _Ready()
     {
         // Calibration invariant: avatar must always remain unscaled at exactly 1.80 m.
         Scale = Vector3.One;
-        // Brighten suit materials so the 1.80 m body stays visible inside the dark cockpit.
+        // CC0 1.0 matte twill carbon composite suit texture (3d.freegameui.net).
+        var suitTex = LoadTex("res://Assets/Textures/Avatar/suit_basecolor.png");
+        var suitNormal = LoadTex("res://Assets/Textures/Avatar/suit_normal.png");
+        var suitRough = LoadTex("res://Assets/Textures/Avatar/suit_roughness.png");
         foreach (var node in FindChildren("", "MeshInstance3D", true, false))
         {
-            if (node is MeshInstance3D mi && mi.MaterialOverride is StandardMaterial3D mat)
+            if (node is not MeshInstance3D mi || mi.MaterialOverride is not StandardMaterial3D mat) continue;
+            mat.AlbedoColor = new Color(
+                Mathf.Clamp(mat.AlbedoColor.R * 2.4f, 0.55f, 0.95f),
+                Mathf.Clamp(mat.AlbedoColor.G * 2.4f, 0.55f, 0.95f),
+                Mathf.Clamp(mat.AlbedoColor.B * 2.4f, 0.55f, 0.95f));
+            mat.EmissionEnabled = true;
+            mat.Emission = mat.AlbedoColor * 0.45f;
+            if (mi.Name != "Visor")
             {
-                mat.AlbedoColor = new Color(
-                    Mathf.Clamp(mat.AlbedoColor.R * 2.4f, 0.35f, 0.9f),
-                    Mathf.Clamp(mat.AlbedoColor.G * 2.4f, 0.35f, 0.9f),
-                    Mathf.Clamp(mat.AlbedoColor.B * 2.4f, 0.35f, 0.9f));
-                mat.EmissionEnabled = true;
-                mat.Emission = mat.AlbedoColor * 0.45f;
+                mat.AlbedoTexture = suitTex;
+                mat.NormalTexture = suitNormal;
+                mat.RoughnessTexture = suitRough;
+                mat.Uv1Scale = new Vector3(3f, 3f, 1f);
             }
         }
         _leftArm = GetNodeOrNull<Node3D>("LeftArm");

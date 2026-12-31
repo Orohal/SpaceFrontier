@@ -107,4 +107,33 @@ public sealed class HqInteriorTests
         Vector3 forward = SpaceMath.Rotate(SpaceMath.Forward, world.Players[playerId].AvatarOrientation);
         Assert.True(forward.X > 0.1f, $"Rechtsdrehung muss Richtung +X zeigen, war {forward}");
     }
+
+    [Fact]
+    public void AvatarFreeLook_SupportsPitchUpAndDown()
+    {
+        var world = new SimulationWorld();
+        var playerId = EntityId.Parse(world.TryJoin(1, "Host", Guid.NewGuid()).PlayerId);
+        var ship = world.GetPlayerShip(playerId)!;
+        ship.Position = new Vector3(0f, 2.5f, 10f);
+
+        world.Step(0.05f, new Dictionary<EntityId, PlayerCommand>
+        {
+            [playerId] = new PlayerCommand { Sequence = 1, ToggleAvatar = true }
+        });
+
+        for (int i = 0; i < 20; i++)
+            world.Step(0.05f, new Dictionary<EntityId, PlayerCommand>
+            {
+                [playerId] = new PlayerCommand { Sequence = i + 2, Rotation = new Vector3(1f, 0f, 0f) }
+            });
+        Assert.True(world.Players[playerId].AvatarPitch > 20f, "Maus/Taste hoch muss nach oben schauen");
+
+        for (int i = 0; i < 60; i++)
+            world.Step(0.05f, new Dictionary<EntityId, PlayerCommand>
+            {
+                [playerId] = new PlayerCommand { Sequence = i + 22, Rotation = new Vector3(-1f, 0f, 0f) }
+            });
+        Assert.True(world.Players[playerId].AvatarPitch < -20f, "Maus/Taste runter muss nach unten schauen");
+        Assert.True(world.Players[playerId].AvatarPitch >= -60f);
+    }
 }

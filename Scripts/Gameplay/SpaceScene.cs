@@ -153,6 +153,7 @@ public partial class SpaceScene : Node3D
             _camera.AvatarPosition = new Godot.Vector3(localAvatar.Position.X, localAvatar.Position.Y, localAvatar.Position.Z);
             _camera.AvatarOrientation = new Godot.Quaternion(localAvatar.Orientation.X, localAvatar.Orientation.Y,
                 localAvatar.Orientation.Z, localAvatar.Orientation.W);
+            _camera.AvatarPitchDegrees = localAvatar.Pitch;
         }
         _camera.UpdateCamera(local, FindTarget(), delta);
         if (local is not null && _shipViews.TryGetValue(local.Id, out var localView))
@@ -196,7 +197,8 @@ public partial class SpaceScene : Node3D
         // Combine mouse and keyboard rotation (both work simultaneously).
         float mousePitch = _mouseFlight ? Mathf.Clamp(_mousePitch, -1f, 1f) : 0f;
         float mouseYaw = _mouseFlight ? Mathf.Clamp(_mouseYaw, -1f, 1f) : 0f;
-        float kbPitch = (Input.IsActionPressed("ship_pitch_down") ? 1f : 0f) - (Input.IsActionPressed("ship_pitch_up") ? 1f : 0f);
+        // Positive Rotation.X = look/pitch up (both mouse and keyboard).
+        float kbPitch = (Input.IsActionPressed("ship_pitch_up") ? 1f : 0f) - (Input.IsActionPressed("ship_pitch_down") ? 1f : 0f);
         // Positive Rotation.Y = turn right (both mouse and keyboard).
         float kbYaw = (Input.IsActionPressed("ship_yaw_right") ? 1f : 0f) - (Input.IsActionPressed("ship_yaw_left") ? 1f : 0f);
         float kbRoll = (Input.IsActionPressed("ship_roll_right") ? 1f : 0f) - (Input.IsActionPressed("ship_roll_left") ? 1f : 0f);
@@ -225,7 +227,7 @@ public partial class SpaceScene : Node3D
     private AvatarState? GetLocalAvatar()
     {
         if (_net.IsHost && _net.World.Players.TryGetValue(_net.LocalPlayerId, out var p) && p.AvatarActive && p.HasAvatar)
-            return new AvatarState(p.Id, p.AvatarPosition, p.AvatarOrientation, p.AvatarActive, p.HasAvatar);
+            return new AvatarState(p.Id, p.AvatarPosition, p.AvatarOrientation, p.AvatarActive, p.HasAvatar, p.AvatarPitch);
         if (_net.ReplicatedAvatars.TryGetValue(_net.LocalPlayerId, out var a) && a.Active)
             return a;
         return null;

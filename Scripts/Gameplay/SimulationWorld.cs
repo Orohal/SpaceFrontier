@@ -307,6 +307,7 @@ public sealed class SimulationWorld
                     player.HqZone = HqZone.LandingBay;
                     player.AvatarPosition = stationPos + HqZones.Spawn(HqZone.LandingBay);
                     player.AvatarOrientation = Quaternion.Identity;
+                    player.AvatarPitch = 0f;
                     Missions.AutoStart(MissionDefinition.FirstContact.Id, player.Id);
                     _events.Add($"AutoLanding:{player.Name}");
                     _events.Add($"PlayerDocked:{player.Name}:{HqZone.LandingBay}");
@@ -348,6 +349,7 @@ public sealed class SimulationWorld
                             SpaceMath.Clamp(rel.Z, bounds.MinZ, bounds.MaxZ));
                         player.AvatarPosition = stationPos + rel;
                         player.AvatarOrientation = SpaceMath.FromEulerDegrees(0f, -command.Rotation.Y * 90f * dt, 0f) * player.AvatarOrientation;
+                        player.AvatarPitch = SpaceMath.Clamp(player.AvatarPitch + command.Rotation.X * 60f * dt, -60f, 60f);
                         // Park the docked ship on the landing bay deck.
                         ship.Position = stationPos + new Vector3(0f, 2.5f, -35f);
                         ship.Velocity = Vector3.Zero;
@@ -366,6 +368,7 @@ public sealed class SimulationWorld
                             SpaceMath.Clamp(rel.Z, -1.5f, 1.2f));
                         player.AvatarPosition = ship.Position + SpaceMath.Rotate(rel, ship.Orientation);
                         player.AvatarOrientation = ship.Orientation * SpaceMath.FromEulerDegrees(0f, -command.Rotation.Y * 90f * dt, 0f);
+                        player.AvatarPitch = SpaceMath.Clamp(player.AvatarPitch + command.Rotation.X * 60f * dt, -60f, 60f);
                         ship.Velocity = Vector3.Zero;
                         ship.AngularVelocity = Vector3.Zero;
                         ship.WantsFire = false;
@@ -549,6 +552,7 @@ public sealed class SimulationWorld
             player.HqZone = zone;
             player.AvatarPosition = stationPos + HqZones.Spawn(zone);
             player.AvatarOrientation = Quaternion.Identity;
+            player.AvatarPitch = 0f;
             _events.Add($"HqTeleport:{player.Name}:{zone}");
             reason = "OK";
             return true;
@@ -673,7 +677,7 @@ public sealed class SimulationWorld
                 Ships.Values.Where(s => s.Version >= clientRevision).ToList(),
                 [], Combat.Projectiles.ToList(), Combat.Explosions.ToList(), new List<string>(_events),
                 Players.Values.Where(p => p.AvatarActive && p.HasAvatar)
-                    .Select(p => new AvatarState(p.Id, p.AvatarPosition, p.AvatarOrientation, p.AvatarActive, p.HasAvatar)).ToList());
+                    .Select(p => new AvatarState(p.Id, p.AvatarPosition, p.AvatarOrientation, p.AvatarActive, p.HasAvatar, p.AvatarPitch)).ToList());
         }
     }
 

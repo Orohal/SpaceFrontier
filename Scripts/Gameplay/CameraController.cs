@@ -19,6 +19,7 @@ public partial class CameraController : Camera3D
     public SpaceFrontier.Core.EntityId? AvatarOwnerId { get; set; }
     public Godot.Vector3? AvatarPosition { get; set; }
     public Godot.Quaternion? AvatarOrientation { get; set; }
+    public float AvatarPitchDegrees { get; set; }
     private CameraMode? _modeBeforeHqInspection;
     private float _freeYaw;
     private float _freePitch;
@@ -123,7 +124,12 @@ public partial class CameraController : Camera3D
             var avatarUp = avatarBasis.Y;
             // Third-person follow BEHIND the 1.80 m avatar, looking forward through the cockpit window.
             GlobalPosition = avatarPos + avatarBasis.Z * 1.35f + avatarUp * 1.65f;
-            LookAt(avatarPos + avatarUp * 1.30f, avatarUp);
+            // Free look up/down: pitch shifts the look target vertically while keeping
+            // the avatar centered when pitch is 0.
+            float pitchRad = Mathf.DegToRad(Mathf.Clamp(AvatarPitchDegrees, -60f, 60f));
+            var lookTarget = avatarPos + avatarUp * (1.30f + 4f * Mathf.Sin(pitchRad))
+                             - avatarBasis.Z * (3f * (1f - Mathf.Cos(pitchRad)));
+            LookAt(lookTarget, avatarUp);
             return;
         }
         switch (Mode)

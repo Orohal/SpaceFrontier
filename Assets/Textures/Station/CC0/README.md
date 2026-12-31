@@ -12,7 +12,10 @@ Weiterverteilung erlaubt, **keine Namensnennung erforderlich**.
 | `docking_basecolor.png`, `docking_normal.png` | [Blue Satin Corrugated Steel Cargo Panel](https://3d.freegameui.net/en/materials/metal-sf-cargo-container-corrugated-satin-steel-blue) | CC0 1.0 | Andock-Sphäre, Andockkragen |
 
 Die 2048px-Basecolor-Karten wurden auf 1024px herunterskaliert, um die Exportgröße klein zu halten.
-Normalmaps sind OpenGL (+Y), passend für Godot 4. Weitere CC0-Materialien:
+Normalmaps sind OpenGL (+Y), passend für Godot 4. Avatar-Anzug (`Assets/Textures/Avatar/suit_*.png`, 512 px):
+- [Matte Black Twill Carbon Composite Panel](https://3d.freegameui.net/en/materials/plastic-sf-carbon-composite-panel-matte-black-twill) — CC0 1.0, Basecolor/Normal/Roughness.
+
+Weitere CC0-Materialien:
 - [ambientCG](https://ambientcg.com) — CC0 1.0, Metal Plates / Sci-Fi Panels
 - [Poly Haven](https://polyhaven.com) — CC0, z. B. `metal_plate_02`
 - [3dtextures.me](https://3dtextures.me) — CC0, Sci-Fi Metal Plates

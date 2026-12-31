@@ -17,6 +17,8 @@ public sealed class PlayerState
     public SpaceFrontier.Stations.HqZone HqZone { get; set; } = SpaceFrontier.Stations.HqZone.LandingBay;
     public System.Numerics.Vector3 AvatarPosition { get; set; }
     public System.Numerics.Quaternion AvatarOrientation { get; set; } = System.Numerics.Quaternion.Identity;
+    /// <summary>Free-look pitch in degrees (-60 down .. +60 up).</summary>
+    public float AvatarPitch { get; set; }
     public bool HasAvatar { get; set; } = true;
     public int Kills { get; set; }
     public int MissionsCompleted { get; set; }

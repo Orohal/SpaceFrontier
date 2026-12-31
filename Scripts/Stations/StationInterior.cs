@@ -147,7 +147,12 @@ public static class StationInterior
     };
 
     private static StandardMaterial3D Mat(Color color, float metallic, float roughness, float emission,
-        string? texture = null, float uvX = 1f, float uvY = 1f) => new()
+        string? texture = null, float uvX = 1f, float uvY = 1f)
+    {
+        // Default structural surfaces to CC0 hull PBR so no interior surface is untextured.
+        string? albedo = string.IsNullOrEmpty(texture) ? (emission <= 0f ? HullTex : null) : texture;
+        string? normal = albedo == HullTex ? "res://Assets/Textures/Station/CC0/hull_normal.png" : null;
+        return new StandardMaterial3D
         {
             AlbedoColor = color,
             Metallic = metallic,
@@ -155,7 +160,12 @@ public static class StationInterior
             EmissionEnabled = emission > 0f,
             Emission = color * emission,
             Uv1Scale = new Vector3(uvX, uvY, 1f),
-            AlbedoTexture = string.IsNullOrEmpty(texture) || !ResourceLoader.Exists(texture)
-                ? null : ResourceLoader.Load<Texture2D>(texture)
+            AlbedoTexture = LoadTex(albedo),
+            NormalTexture = LoadTex(normal)
         };
+    }
+
+    private static Texture2D? LoadTex(string? path) =>
+        string.IsNullOrEmpty(path) || !ResourceLoader.Exists(path)
+            ? null : ResourceLoader.Load<Texture2D>(path);
 }

@@ -41,7 +41,8 @@ public sealed record AvatarState(
     Vector3 Position,
     Quaternion Orientation,
     bool Active,
-    bool HasAvatar);
+    bool HasAvatar,
+    float Pitch = 0f);
 
 /// <summary>Compact delta for replication: only changed entities plus station/resources revision.</summary>
 public sealed record WorldDelta(

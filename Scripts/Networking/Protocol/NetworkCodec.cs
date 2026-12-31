@@ -76,7 +76,7 @@ public static class NetworkCodec
             w.Write(a.PlayerId.Value.ToByteArray());
             w.Write(a.Position.X); w.Write(a.Position.Y); w.Write(a.Position.Z);
             w.Write(a.Orientation.X); w.Write(a.Orientation.Y); w.Write(a.Orientation.Z); w.Write(a.Orientation.W);
-            w.Write(a.Active); w.Write(a.HasAvatar);
+            w.Write(a.Active); w.Write(a.HasAvatar); w.Write(a.Pitch);
         }
         return ms.ToArray();
     }
@@ -117,7 +117,7 @@ public static class NetworkCodec
             var pid = new EntityId(new Guid(r.ReadBytes(16)));
             var pos = new System.Numerics.Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
             var rot = new System.Numerics.Quaternion(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
-            avatars.Add(new AvatarState(pid, pos, rot, r.ReadBoolean(), r.ReadBoolean()));
+            avatars.Add(new AvatarState(pid, pos, rot, r.ReadBoolean(), r.ReadBoolean(), r.ReadSingle()));
         }
 
         return new WorldDelta(tick, time, resHash, ships, removed, projectiles, explosions, events, avatars);
