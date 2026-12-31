@@ -105,7 +105,7 @@ public partial class StationHeadquarters : Node3D
 
         // Docking bay collar at the tip (Z = 0), facing approaching ships (+Z).
         var collar = Mesh(new TorusMesh { InnerRadius = 95f, OuterRadius = 130f, Rings = 32, RingSegments = 8 },
-            Mat(new Color(0.75f, 0.85f, 0.95f), 0.7f, 0.25f, 0.3f, TexDocking, 3f, 3f),
+            Mat(new Color(0.75f, 0.85f, 0.95f), 0.7f, 0.25f, 0.3f, TexDocking, 3f, 3f, TexDockingNormal),
             "DockingCollar", new Vector3(0f, 0f, D(10f)), new Vector3(90f, 0f, 0f));
         front.AddChild(collar);
 
@@ -126,7 +126,7 @@ public partial class StationHeadquarters : Node3D
 
         // Forward command / docking sphere (radius 190 m, center at Z = -190 m).
         front.AddChild(Mesh(new SphereMesh { Radius = 190f, Height = 380f },
-            Mat(new Color(0.32f, 0.58f, 0.82f), 0.45f, 0.35f, 0.12f, TexDocking, 6f, 6f),
+            Mat(new Color(0.32f, 0.58f, 0.82f), 0.45f, 0.35f, 0.12f, TexDocking, 6f, 6f, TexDockingNormal),
             "DockingSphere", new Vector3(0f, 0f, D(190f))));
 
         // Command neck connecting sphere to rotating cylinder.
@@ -134,7 +134,7 @@ public partial class StationHeadquarters : Node3D
         front.AddChild(Mesh(new CylinderMesh
             {
                 TopRadius = 120f, BottomRadius = 150f, Height = neckLength, RadialSegments = 24
-            }, Mat(new Color(0.28f, 0.42f, 0.58f), 0.5f, 0.4f),
+            }, Mat(new Color(0.28f, 0.42f, 0.58f), 0.5f, 0.4f, 0f, TexHull, 4f, 2f, TexHullNormal, TexHullRough),
             "CommandNeck", new Vector3(0f, 0f, D(380f + neckLength * 0.5f)),
             new Vector3(90f, 0f, 0f)));
 
@@ -143,7 +143,7 @@ public partial class StationHeadquarters : Node3D
         {
             float angle = i * Mathf.Pi / 2f + Mathf.Pi / 4f;
             front.AddChild(Mesh(new BoxMesh { Size = new Vector3(22f, 130f, 260f) },
-                Mat(new Color(0.2f, 0.65f, 0.9f), 0.6f, 0.3f, 0.4f, TexHull, 2f, 3f),
+                Mat(new Color(0.2f, 0.65f, 0.9f), 0.6f, 0.3f, 0.4f, TexRib, 2f, 3f, TexRibNormal),
                 $"BridgeFin{i + 1}",
                 new Vector3(Mathf.Cos(angle) * 165f, Mathf.Sin(angle) * 165f, D(FrontSectionLength * 0.5f))));
         }
@@ -153,7 +153,7 @@ public partial class StationHeadquarters : Node3D
             {
                 InnerRadius = MainCylinderRadius - 20f, OuterRadius = MainCylinderRadius + 12f,
                 Rings = 48, RingSegments = 8
-            }, Mat(new Color(0.65f, 0.7f, 0.78f), 0.8f, 0.25f),
+            }, Mat(new Color(0.65f, 0.7f, 0.78f), 0.8f, 0.25f, 0f, TexHull, 4f, 1f, TexHullNormal),
             "ForwardBearing", new Vector3(0f, 0f, D(FrontSectionLength)), new Vector3(90f, 0f, 0f)));
         return front;
     }
@@ -172,7 +172,7 @@ public partial class StationHeadquarters : Node3D
             {
                 TopRadius = MainCylinderRadius, BottomRadius = MainCylinderRadius,
                 Height = RotatingLength, RadialSegments = 48
-            }, Mat(new Color(0.42f, 0.45f, 0.5f), 0.55f, 0.45f),
+            }, Mat(new Color(0.42f, 0.45f, 0.5f), 0.55f, 0.45f, 0f, TexHull, 12f, 6f, TexHullNormal, TexHullRough),
             "MainHull", Vector3.Zero, new Vector3(90f, 0f, 0f)));
 
         // Four color-coded sector bands (Red, Green, Grey, Brown).
@@ -191,7 +191,7 @@ public partial class StationHeadquarters : Node3D
                 {
                     TopRadius = MainCylinderRadius + 4f, BottomRadius = MainCylinderRadius + 4f,
                     Height = RotatingLength / 4f - 14f, RadialSegments = 48
-                }, Mat(sectorColors[i], 0.45f, 0.5f, 0.08f), $"SectorBand{i + 1}",
+                }, Mat(sectorColors[i], 0.45f, 0.5f, 0.08f, TexHull, 8f, 4f, TexHullNormal, TexHullRough), $"SectorBand{i + 1}",
                 new Vector3(0f, 0f, z), new Vector3(90f, 0f, 0f)));
         }
 
@@ -203,7 +203,7 @@ public partial class StationHeadquarters : Node3D
                 {
                     InnerRadius = MainCylinderRadius + 2f, OuterRadius = MainCylinderRadius + 9f,
                     Rings = 48, RingSegments = 6
-                }, Mat(new Color(0.72f, 0.76f, 0.82f), 0.8f, 0.3f),
+                }, Mat(new Color(0.72f, 0.76f, 0.82f), 0.8f, 0.3f, 0f, TexRib, 6f, 1f, TexRibNormal),
                 $"HullRib{i}", new Vector3(0f, 0f, z), new Vector3(90f, 0f, 0f)));
         }
 
@@ -217,7 +217,7 @@ public partial class StationHeadquarters : Node3D
             cylinder.AddChild(Mesh(new BoxMesh
                 {
                     Size = new Vector3(RadiatorExtension, 18f, RotatingLength * 0.62f)
-                }, Mat(new Color(0.22f, 0.28f, 0.36f), 0.7f, 0.3f, 0.12f),
+                }, Mat(new Color(0.22f, 0.28f, 0.36f), 0.7f, 0.3f, 0.12f, TexRadiator, 6f, 20f, TexRadiatorNormal),
                 $"RadiatorWing{i + 1}", new Vector3(cx, cy, 0f),
                 new Vector3(0f, 0f, Mathf.RadToDeg(angle))));
 
@@ -238,7 +238,7 @@ public partial class StationHeadquarters : Node3D
                 {
                     InnerRadius = MainCylinderRadius - 20f, OuterRadius = MainCylinderRadius + 12f,
                     Rings = 48, RingSegments = 8
-                }, Mat(new Color(0.65f, 0.7f, 0.78f), 0.8f, 0.25f),
+                }, Mat(new Color(0.65f, 0.7f, 0.78f), 0.8f, 0.25f, 0f, TexHull, 4f, 1f, TexHullNormal),
                 label, new Vector3(0f, 0f, z), new Vector3(90f, 0f, 0f)));
         return cylinder;
     }
@@ -257,7 +257,7 @@ public partial class StationHeadquarters : Node3D
             {
                 TopRadius = 270f, BottomRadius = 190f, Height = RearSectionLength * 0.55f,
                 RadialSegments = 24
-            }, Mat(new Color(0.32f, 0.36f, 0.42f), 0.6f, 0.4f),
+            }, Mat(new Color(0.32f, 0.36f, 0.42f), 0.6f, 0.4f, 0f, TexReactor, 4f, 4f, TexReactorNormal),
             "ReactorTruss", new Vector3(0f, 0f, D(RearSectionLength * 0.275f)),
             new Vector3(90f, 0f, 0f)));
 
@@ -268,7 +268,7 @@ public partial class StationHeadquarters : Node3D
             float x = Mathf.Cos(angle) * 285f;
             float y = Mathf.Sin(angle) * 285f;
             rear.AddChild(Mesh(new BoxMesh { Size = new Vector3(70f, 70f, RearSectionLength * 0.8f) },
-                Mat(new Color(0.25f, 0.3f, 0.38f), 0.65f, 0.35f, 0f, TexReactor, 2f, 6f),
+                Mat(new Color(0.25f, 0.3f, 0.38f), 0.65f, 0.35f, 0f, TexReactor, 2f, 6f, TexReactorNormal),
                 $"ReactorBoom{i + 1}", new Vector3(x, y, D(midZ))));
             rear.AddChild(Mesh(new SphereMesh { Radius = 48f, Height = 96f },
                 Mat(new Color(0.2f, 0.85f, 1f), 0.2f, 0.1f, 3f),
@@ -347,14 +347,26 @@ public partial class StationHeadquarters : Node3D
             RotationDegrees = rotation ?? Vector3.Zero
         };
 
-    private const string TexHull = "res://Assets/Textures/Station/hull_panels.png";
-    private const string TexRadiator = "res://Assets/Textures/Station/radiator.png";
-    private const string TexDocking = "res://Assets/Textures/Station/docking_sphere.png";
-    private const string TexReactor = "res://Assets/Textures/Station/reactor_truss.png";
+    // CC0 1.0 PBR textures from 3d.freegameui.net (see Assets/Textures/Station/CC0/README.md).
+    private const string TexHull = "res://Assets/Textures/Station/CC0/hull_basecolor.png";
+    private const string TexHullNormal = "res://Assets/Textures/Station/CC0/hull_normal.png";
+    private const string TexHullRough = "res://Assets/Textures/Station/CC0/hull_roughness.png";
+    private const string TexRib = "res://Assets/Textures/Station/CC0/rib_basecolor.png";
+    private const string TexRibNormal = "res://Assets/Textures/Station/CC0/rib_normal.png";
+    private const string TexRadiator = "res://Assets/Textures/Station/CC0/radiator_basecolor.png";
+    private const string TexRadiatorNormal = "res://Assets/Textures/Station/CC0/radiator_normal.png";
+    private const string TexDocking = "res://Assets/Textures/Station/CC0/docking_basecolor.png";
+    private const string TexDockingNormal = "res://Assets/Textures/Station/CC0/docking_normal.png";
+    private const string TexReactor = "res://Assets/Textures/Station/CC0/rib_basecolor.png";
+    private const string TexReactorNormal = "res://Assets/Textures/Station/CC0/rib_normal.png";
+
+    private static Texture2D? LoadTex(string? path) =>
+        string.IsNullOrEmpty(path) || !ResourceLoader.Exists(path)
+            ? null : ResourceLoader.Load<Texture2D>(path);
 
     private static StandardMaterial3D Mat(Color color, float metallic = 0.5f,
         float roughness = 0.4f, float emission = 0f, string? texturePath = null,
-        float uvX = 1f, float uvY = 1f) => new()
+        float uvX = 1f, float uvY = 1f, string? normalPath = null, string? roughnessPath = null) => new()
         {
             AlbedoColor = color,
             Metallic = metallic,
@@ -362,7 +374,8 @@ public partial class StationHeadquarters : Node3D
             EmissionEnabled = emission > 0f,
             Emission = color * emission,
             Uv1Scale = new Vector3(uvX, uvY, 1f),
-            AlbedoTexture = string.IsNullOrEmpty(texturePath) || !ResourceLoader.Exists(texturePath)
-                ? null : ResourceLoader.Load<Texture2D>(texturePath)
+            AlbedoTexture = LoadTex(texturePath),
+            NormalTexture = LoadTex(normalPath),
+            RoughnessTexture = LoadTex(roughnessPath)
         };
 }
