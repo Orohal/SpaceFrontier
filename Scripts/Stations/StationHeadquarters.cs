@@ -127,7 +127,7 @@ public partial class StationHeadquarters : Node3D
         // Forward command sphere (radius 190 m, center at Z = -260 m): its front surface
         // at Z = -70 m forms the rear bulkhead of the open Landebucht (Z = +20 .. -70).
         front.AddChild(Mesh(new SphereMesh { Radius = 190f, Height = 380f },
-            Mat(new Color(0.32f, 0.58f, 0.82f), 0.45f, 0.35f, 0.12f, TexDocking, 6f, 6f, TexDockingNormal),
+            Mat(new Color(0.32f, 0.58f, 0.82f), 0.45f, 0.35f, 0.12f, TexDocking, 3f, 3f, TexDockingNormal),
             "DockingSphere", new Vector3(0f, 0f, D(260f))));
 
         // Command neck connecting sphere to rotating cylinder.
@@ -136,7 +136,7 @@ public partial class StationHeadquarters : Node3D
         front.AddChild(Mesh(new CylinderMesh
             {
                 TopRadius = 120f, BottomRadius = 150f, Height = neckLength, RadialSegments = 24
-            }, Mat(new Color(0.28f, 0.42f, 0.58f), 0.5f, 0.4f, 0f, TexHull, 4f, 2f, TexHullNormal, TexHullRough),
+            }, Mat(new Color(0.28f, 0.42f, 0.58f), 0.5f, 0.4f, 0f, TexHull, 2f, 1f, TexHullNormal, TexHullRough),
             "CommandNeck", new Vector3(0f, 0f, D(neckStart + neckLength * 0.5f)),
             new Vector3(90f, 0f, 0f)));
 
@@ -155,7 +155,7 @@ public partial class StationHeadquarters : Node3D
             {
                 InnerRadius = MainCylinderRadius - 20f, OuterRadius = MainCylinderRadius + 12f,
                 Rings = 48, RingSegments = 8
-            }, Mat(new Color(0.65f, 0.7f, 0.78f), 0.8f, 0.25f, 0f, TexHull, 4f, 1f, TexHullNormal),
+            }, Mat(new Color(0.65f, 0.7f, 0.78f), 0.8f, 0.25f, 0f, TexHull, 2f, 1f, TexHullNormal),
             "ForwardBearing", new Vector3(0f, 0f, D(FrontSectionLength)), new Vector3(90f, 0f, 0f)));
         return front;
     }
@@ -174,7 +174,7 @@ public partial class StationHeadquarters : Node3D
             {
                 TopRadius = MainCylinderRadius, BottomRadius = MainCylinderRadius,
                 Height = RotatingLength, RadialSegments = 48
-            }, Mat(new Color(0.42f, 0.45f, 0.5f), 0.55f, 0.45f, 0f, TexHull, 12f, 6f, TexHullNormal, TexHullRough),
+            }, Mat(new Color(0.42f, 0.45f, 0.5f), 0.55f, 0.45f, 0f, TexHull, 6f, 3f, TexHullNormal, TexHullRough),
             "MainHull", Vector3.Zero, new Vector3(90f, 0f, 0f)));
 
         // Four color-coded sector bands (Red, Green, Grey, Brown).
@@ -193,7 +193,7 @@ public partial class StationHeadquarters : Node3D
                 {
                     TopRadius = MainCylinderRadius + 4f, BottomRadius = MainCylinderRadius + 4f,
                     Height = RotatingLength / 4f - 14f, RadialSegments = 48
-                }, Mat(sectorColors[i], 0.45f, 0.5f, 0.08f, TexHull, 8f, 4f, TexHullNormal, TexHullRough), $"SectorBand{i + 1}",
+                }, Mat(sectorColors[i], 0.45f, 0.5f, 0.08f, TexHull, 2f, 1f, TexHullNormal, TexHullRough), $"SectorBand{i + 1}",
                 new Vector3(0f, 0f, z), new Vector3(90f, 0f, 0f)));
         }
 
@@ -205,7 +205,7 @@ public partial class StationHeadquarters : Node3D
                 {
                     InnerRadius = MainCylinderRadius + 2f, OuterRadius = MainCylinderRadius + 9f,
                     Rings = 48, RingSegments = 6
-                }, Mat(new Color(0.72f, 0.76f, 0.82f), 0.8f, 0.3f, 0f, TexRib, 6f, 1f, TexRibNormal),
+                }, Mat(new Color(0.72f, 0.76f, 0.82f), 0.8f, 0.3f, 0f, TexRib, 3f, 1f, TexRibNormal),
                 $"HullRib{i}", new Vector3(0f, 0f, z), new Vector3(90f, 0f, 0f)));
         }
 
@@ -219,7 +219,7 @@ public partial class StationHeadquarters : Node3D
             cylinder.AddChild(Mesh(new BoxMesh
                 {
                     Size = new Vector3(RadiatorExtension, 18f, RotatingLength * 0.62f)
-                }, Mat(new Color(0.22f, 0.28f, 0.36f), 0.7f, 0.3f, 0.12f, TexRadiator, 6f, 20f, TexRadiatorNormal),
+                }, Mat(new Color(0.22f, 0.28f, 0.36f), 0.7f, 0.3f, 0.12f, TexRadiator, 3f, 8f, TexRadiatorNormal),
                 $"RadiatorWing{i + 1}", new Vector3(cx, cy, 0f),
                 new Vector3(0f, 0f, Mathf.RadToDeg(angle))));
 
@@ -240,7 +240,7 @@ public partial class StationHeadquarters : Node3D
                 {
                     InnerRadius = MainCylinderRadius - 20f, OuterRadius = MainCylinderRadius + 12f,
                     Rings = 48, RingSegments = 8
-                }, Mat(new Color(0.65f, 0.7f, 0.78f), 0.8f, 0.25f, 0f, TexHull, 4f, 1f, TexHullNormal),
+                }, Mat(new Color(0.65f, 0.7f, 0.78f), 0.8f, 0.25f, 0f, TexHull, 2f, 1f, TexHullNormal),
                 label, new Vector3(0f, 0f, z), new Vector3(90f, 0f, 0f)));
         return cylinder;
     }
@@ -259,7 +259,7 @@ public partial class StationHeadquarters : Node3D
             {
                 TopRadius = 270f, BottomRadius = 190f, Height = RearSectionLength * 0.55f,
                 RadialSegments = 24
-            }, Mat(new Color(0.32f, 0.36f, 0.42f), 0.6f, 0.4f, 0f, TexReactor, 4f, 4f, TexReactorNormal),
+            }, Mat(new Color(0.32f, 0.36f, 0.42f), 0.6f, 0.4f, 0f, TexReactor, 2f, 2f, TexReactorNormal),
             "ReactorTruss", new Vector3(0f, 0f, D(RearSectionLength * 0.275f)),
             new Vector3(90f, 0f, 0f)));
 
