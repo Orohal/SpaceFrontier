@@ -72,7 +72,12 @@ public partial class SpaceScene : Node3D
             // F4 cycles HQ front / profile / plan inspection views; F6 toggles orthographic reference planes.
             if (key.Keycode == Key.F4) { _camera.CycleHqInspection(); MakeCurrentCamera(); }
             if (key.Keycode == Key.F6) _stationView.ShowReferencePlanes = !_stationView.ShowReferencePlanes;
-            if (key.Keycode == Key.F7) _hud.ToggleHqZoneMenu();
+            if (key.Keycode == Key.F7)
+            {
+                _mouseFlight = false;
+                Input.MouseMode = Input.MouseModeEnum.Visible;
+                _hud.ToggleHqZoneMenu();
+            }
         }
         if (@event.IsActionPressed("camera_next")) _camera.CycleMode();
         if (@event.IsActionPressed("ship_target_next")) CycleTarget();
@@ -83,7 +88,7 @@ public partial class SpaceScene : Node3D
         }
         if (_mouseFlight && @event is InputEventMouseMotion motion)
         {
-            _mouseYaw -= motion.Relative.X * 0.003f;
+            _mouseYaw += motion.Relative.X * 0.003f;
             _mousePitch -= motion.Relative.Y * 0.003f;
             _mousePitch = Mathf.Clamp(_mousePitch, -1.2f, 1.2f);
         }
@@ -91,9 +96,18 @@ public partial class SpaceScene : Node3D
         {
             _pendingAvatarToggle = true;
             if (_camera.Mode != CameraMode.Avatar)
+            {
                 _camera.CycleModeTo(CameraMode.Avatar);
+                // Free mouse look for the avatar.
+                _mouseFlight = true;
+                Input.MouseMode = Input.MouseModeEnum.Captured;
+            }
             else
+            {
                 _camera.CycleModeTo(CameraMode.Cockpit);
+                _mouseFlight = false;
+                Input.MouseMode = Input.MouseModeEnum.Visible;
+            }
         }
         if (@event.IsActionPressed("toggle_build")) _hud.ToggleBuildPanel();
         if (@event.IsActionPressed("toggle_console")) _hud.ToggleConsole();
@@ -183,6 +197,7 @@ public partial class SpaceScene : Node3D
         float mousePitch = _mouseFlight ? Mathf.Clamp(_mousePitch, -1f, 1f) : 0f;
         float mouseYaw = _mouseFlight ? Mathf.Clamp(_mouseYaw, -1f, 1f) : 0f;
         float kbPitch = (Input.IsActionPressed("ship_pitch_down") ? 1f : 0f) - (Input.IsActionPressed("ship_pitch_up") ? 1f : 0f);
+        // Positive Rotation.Y = turn right (both mouse and keyboard).
         float kbYaw = (Input.IsActionPressed("ship_yaw_right") ? 1f : 0f) - (Input.IsActionPressed("ship_yaw_left") ? 1f : 0f);
         float kbRoll = (Input.IsActionPressed("ship_roll_right") ? 1f : 0f) - (Input.IsActionPressed("ship_roll_left") ? 1f : 0f);
 
@@ -191,8 +206,8 @@ public partial class SpaceScene : Node3D
             Mathf.Clamp(mouseYaw + kbYaw, -1f, 1f),
             kbRoll);
 
-        // Decay mouse accumulators for smooth centering.
-        if (_mouseFlight)
+        // Decay mouse accumulators for ship flight; avatar uses continuous free look.
+        if (_mouseFlight && _camera.Mode != CameraMode.Avatar)
         {
             _mousePitch *= 0.85f;
             _mouseYaw *= 0.85f;

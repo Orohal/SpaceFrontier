@@ -41,7 +41,7 @@ public static class ShipPhysics
 
         Vector3 localAngular = new(
             command.Rotation.X * def.PitchRate,
-            command.Rotation.Y * def.YawRate,
+            -command.Rotation.Y * def.YawRate,
             -command.Rotation.Z * def.RollRate);
 
         float angularFactor = MathF.Max(0.2f, engineHealth);

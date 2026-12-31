@@ -82,4 +82,29 @@ public sealed class HqInteriorTests
         });
         Assert.Equal(new Vector3(0f, 2.5f, -35f), ship.Position);
     }
+
+    [Fact]
+    public void AvatarRightTurn_TurnsTowardsPositiveX()
+    {
+        var world = new SimulationWorld();
+        var playerId = EntityId.Parse(world.TryJoin(1, "Host", Guid.NewGuid()).PlayerId);
+        var ship = world.GetPlayerShip(playerId)!;
+        ship.Position = new Vector3(0f, 2.5f, 10f);
+
+        world.Step(0.05f, new Dictionary<EntityId, PlayerCommand>
+        {
+            [playerId] = new PlayerCommand { Sequence = 1, ToggleAvatar = true }
+        });
+        Assert.True(world.Players[playerId].Docked);
+
+        // Positive Rotation.Y = right turn.
+        for (int i = 0; i < 10; i++)
+            world.Step(0.05f, new Dictionary<EntityId, PlayerCommand>
+            {
+                [playerId] = new PlayerCommand { Sequence = i + 2, Rotation = new Vector3(0f, 1f, 0f) }
+            });
+
+        Vector3 forward = SpaceMath.Rotate(SpaceMath.Forward, world.Players[playerId].AvatarOrientation);
+        Assert.True(forward.X > 0.1f, $"Rechtsdrehung muss Richtung +X zeigen, war {forward}");
+    }
 }
