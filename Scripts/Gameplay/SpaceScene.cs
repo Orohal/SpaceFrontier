@@ -23,6 +23,7 @@ public partial class SpaceScene : Node3D
     private readonly Dictionary<EntityId, MeshInstance3D> _projectileViews = [];
     private readonly HashSet<EntityId> _knownProjectiles = [];
     private readonly HashSet<EntityId> _knownExplosions = [];
+    private readonly Dictionary<EntityId, (Vec3 Pos, System.Numerics.Quaternion Rot)> _hostSmooth = [];
     private EntityId? _targetId;
     private bool _mouseFlight;
     private float _mousePitch;
@@ -31,7 +32,8 @@ public partial class SpaceScene : Node3D
     private long _lastDeltaTick;
     private long _ackedSeq;
     private ShipState? _predictedLocalShip;
-    private Node3D? _avatarNode;
+    private PlayerAvatar? _avatarNode;
+    private float _lastAvatarInput;
     private bool _pendingAvatarToggle;
 
     public override void _Ready()
@@ -236,6 +238,8 @@ public partial class SpaceScene : Node3D
         var cmd = _net.Replication.CreateLocalCommand(thrust, strafe, rotation, boost, fire, _targetId);
         cmd.AvatarControl = avatarControl;
         cmd.ToggleAvatar = toggleAvatar;
+        _lastAvatarInput = avatarControl
+            ? Mathf.Clamp(Mathf.Abs(thrust) + Mathf.Abs(strafe.X), 0f, 1f) : 0f;
         _net.Replication.SubmitLocalCommand(cmd);
     }
 
@@ -260,13 +264,14 @@ public partial class SpaceScene : Node3D
         {
             var scene = ResourceLoader.Load<PackedScene>("res://Scenes/Player/PlayerAvatar.tscn");
             if (scene is null) return;
-            _avatarNode = scene.Instantiate<Node3D>();
+            _avatarNode = scene.Instantiate<PlayerAvatar>();
             AddChild(_avatarNode);
         }
         _avatarNode.Visible = true;
         _avatarNode.Position = new Godot.Vector3(avatar.Position.X, avatar.Position.Y, avatar.Position.Z);
         _avatarNode.Quaternion = new Godot.Quaternion(avatar.Orientation.X, avatar.Orientation.Y,
             avatar.Orientation.Z, avatar.Orientation.W);
+        _avatarNode.SetMovement(_lastAvatarInput);
     }
 
     private ShipState? GetLocalShip()
@@ -315,7 +320,11 @@ public partial class SpaceScene : Node3D
                 var (pos, rot) = interp.Evaluate(Time.GetUnixTimeFromSystem() - 0.1);
                 _net.Registry.ApplyTransform(ship.Id, pos, rot);
             }
-            else if (ship.Id != local?.Id || _net.IsHost)
+            else if (_net.IsHost)
+            {
+                ApplyHostSmoothed(ship, delta);
+            }
+            else if (ship.Id != local?.Id)
             {
                 _net.Registry.ApplyTransform(ship.Id, ship.Position, ship.Orientation);
             }
@@ -340,7 +349,7 @@ public partial class SpaceScene : Node3D
             }
             else
             {
-                _net.Registry.ApplyTransform(local.Id, local.Position, local.Orientation);
+                ApplyHostSmoothed(local, delta);
             }
         }
 
@@ -351,6 +360,20 @@ public partial class SpaceScene : Node3D
                 _shipViews.Remove(id);
                 _net.Registry.Remove(id);
             }
+    }
+
+    private void ApplyHostSmoothed(ShipState ship, double delta)
+    {
+        float blend = Mathf.Clamp((float)delta * 28f, 0f, 1f);
+        if (!_hostSmooth.TryGetValue(ship.Id, out var s))
+            s = (ship.Position, ship.Orientation);
+        else
+        {
+            s.Pos = Vec3.Lerp(s.Pos, ship.Position, blend);
+            s.Rot = System.Numerics.Quaternion.Slerp(s.Rot, ship.Orientation, blend);
+        }
+        _hostSmooth[ship.Id] = s;
+        _net.Registry.ApplyTransform(ship.Id, s.Pos, s.Rot);
     }
 
     private void SyncProjectiles()

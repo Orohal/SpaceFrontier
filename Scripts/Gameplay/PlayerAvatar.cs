@@ -20,9 +20,13 @@ public partial class PlayerAvatar : Node3D
     private float _time;
     private Vector3 _lastPosition;
     private float _smoothedSpeed;
+    private float _inputMove;
 
     /// <summary>Current normalized walk animation speed (0 = standing still).</summary>
     public float WalkSpeed { get; private set; }
+
+    /// <summary>Feed normalized movement input each frame for responsive animation despite 20 Hz replication.</summary>
+    public void SetMovement(float normalizedSpeed) => _inputMove = Mathf.Clamp(normalizedSpeed, 0f, 1.5f);
 
     private static Texture2D? LoadTex(string path) =>
         ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
@@ -167,8 +171,12 @@ public partial class PlayerAvatar : Node3D
         // Derive actual movement from world position changes; no limb swing when stationary.
         float instantSpeed = GlobalPosition.DistanceTo(_lastPosition) / dt;
         _lastPosition = GlobalPosition;
-        _smoothedSpeed += (instantSpeed - _smoothedSpeed) * Mathf.Clamp(dt * 10f, 0f, 1f);
-        WalkSpeed = instantSpeed < 0.08f ? 0f : Mathf.Clamp(_smoothedSpeed / 2.4f, 0f, 1.5f);
+        float target = MathF.Max(instantSpeed / 2.4f, _inputMove);
+        _inputMove = 0f;
+        float blend = Mathf.Clamp(dt * (target > _smoothedSpeed ? 14f : 6f), 0f, 1f);
+        _smoothedSpeed += (target - _smoothedSpeed) * blend;
+        if (_smoothedSpeed < 0.03f) _smoothedSpeed = 0f;
+        WalkSpeed = _smoothedSpeed;
 
         float swing = WalkSpeed > 0f
             ? Mathf.Sin(_time * 7f) * Mathf.Clamp(WalkSpeed, 0f, 1.5f) * 16f

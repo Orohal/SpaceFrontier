@@ -23,6 +23,10 @@ public partial class CameraController : Camera3D
     private CameraMode? _modeBeforeHqInspection;
     private float _freeYaw;
     private float _freePitch;
+    // Exponential smoothing bridges 20 Hz fixed-tick updates to smooth 60+ FPS rendering.
+    private Godot.Vector3 _smoothShipPos;
+    private Godot.Quaternion _smoothShipRot = Godot.Quaternion.Identity;
+    private bool _hasShipSmooth;
 
     private bool IsHqInspection => Mode is CameraMode.HqFront or CameraMode.HqProfile or CameraMode.HqPlan;
 
@@ -112,8 +116,21 @@ public partial class CameraController : Camera3D
 
         if (ship is null) return;
         var q = new Quaternion(ship.Orientation.X, ship.Orientation.Y, ship.Orientation.Z, ship.Orientation.W);
-        var basis = new Basis(q);
         Vector3 pos = new(ship.Position.X, ship.Position.Y, ship.Position.Z);
+        if (!_hasShipSmooth)
+        {
+            _smoothShipPos = pos;
+            _smoothShipRot = q;
+            _hasShipSmooth = true;
+        }
+        else
+        {
+            float blend = Mathf.Clamp((float)delta * 28f, 0f, 1f);
+            _smoothShipPos = _smoothShipPos.Lerp(pos, blend);
+            _smoothShipRot = _smoothShipRot.Slerp(q, blend);
+        }
+        var basis = new Basis(_smoothShipRot);
+        pos = _smoothShipPos;
         Vector3 forward = -basis.Z;
         Vector3 up = basis.Y;
 

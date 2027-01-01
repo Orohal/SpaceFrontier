@@ -303,6 +303,15 @@ public partial class StationHeadquarters : Node3D
         StationDetail.AddChamferJoint(cylinder, "ForeJoint", MainCylinderRadius + 10f, -halfLen);
         StationDetail.AddChamferJoint(cylinder, "AftJoint", MainCylinderRadius + 10f, halfLen);
         StationDetail.AddHullGreebles(cylinder, MainCylinderRadius + 4f, halfLen * 0.86f, 12);
+        // CC0 Kenney structural modules scaled up as exterior hull equipment.
+        for (int i = 0; i < 6; i++)
+        {
+            float a = i * Mathf.Tau / 6f + 0.4f;
+            float z = -halfLen * 0.75f + i * halfLen * 0.3f;
+            StationDetail.AddKenneyProp(cylinder, i % 2 == 0 ? "structure" : "structure-panel",
+                new Vector3(Mathf.Cos(a) * (MainCylinderRadius + 6f), Mathf.Sin(a) * (MainCylinderRadius + 6f), z),
+                Mathf.RadToDeg(a) + 90f, 32f);
+        }
 
         return cylinder;
     }

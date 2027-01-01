@@ -24,6 +24,23 @@ public static class StationInterior
         return root;
     }
 
+    private const string KenneyKit = "res://Assets/Models/Kenney/StationKit/";
+
+    /// <summary>Instantiates a CC0 Kenney Space Station Kit GLB prop (1 m scale).</summary>
+    private static void AddProp(Node3D parent, string model, Vector3 pos, float rotY = 0f, float scale = 1f)
+    {
+        string path = KenneyKit + model + ".glb";
+        if (!ResourceLoader.Exists(path)) return;
+        var packed = ResourceLoader.Load<PackedScene>(path);
+        var inst = packed?.Instantiate<Node3D>();
+        if (inst is null) return;
+        inst.Position = pos;
+        inst.RotationDegrees = new Vector3(0f, rotY, 0f);
+        inst.Scale = Vector3.One * scale;
+        parent.AddChild(inst);
+        inst.Name = "Kenney_" + model;
+    }
+
     private static Node3D BuildLandingBay()
     {
         var bay = new Node3D { Name = "Landebucht" };
@@ -45,6 +62,15 @@ public static class StationInterior
             Mat(new Color(0.25f, 0.9f, 1f), 0.2f, 0.1f, 2f)));
         bay.AddChild(new OmniLight3D { LightColor = new Color(0.55f, 0.8f, 1f), LightEnergy = 6f, OmniRange = 90f, Position = new Vector3(0, 22, -25) });
         bay.AddChild(Label("LANDEBUCHT", new Vector3(0, 18, 18)));
+        // CC0 Kenney props: cargo containers, barriers, pipes along the hangar deck.
+        for (int i = 0; i < 4; i++)
+        {
+            float z = -64f + i * 24f;
+            AddProp(bay, i % 2 == 0 ? "container" : "container-tall", new Vector3(-70f, 0f, z), 90f);
+            AddProp(bay, i % 2 == 0 ? "structure-barrier" : "skip", new Vector3(70f, 0f, z), -90f);
+            AddProp(bay, "pipe-ring", new Vector3(-76f, 3f, z));
+        }
+        AddProp(bay, "pipe-bend", new Vector3(76f, 3f, -35f), 180f);
         return bay;
     }
 
@@ -76,6 +102,15 @@ public static class StationInterior
             Mat(new Color(0.2f, 0.85f, 1f), 0.1f, 0.1f, 2f)));
         hall.AddChild(new OmniLight3D { LightColor = new Color(0.5f, 0.85f, 1f), LightEnergy = 10f, OmniRange = 140f, Position = new Vector3(0, 25, zc) });
         hall.AddChild(Label("MARKT / ATRIUM", new Vector3(0, 16, zc + 95)));
+        // CC0 Kenney market props around the central holo column.
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * Mathf.Tau / 8f;
+            var pos = new Vector3(Mathf.Cos(a) * 30f, 0f, zc + Mathf.Sin(a) * 30f);
+            AddProp(hall, i % 2 == 0 ? "table-display" : "table-display-planet", pos, Mathf.RadToDeg(-a) + 90f);
+            AddProp(hall, "chair", pos + new Vector3(Mathf.Cos(a) * 2.2f, 0f, Mathf.Sin(a) * 2.2f), Mathf.RadToDeg(-a));
+            AddProp(hall, "container", pos + new Vector3(0f, 0f, Mathf.Sin(a) * 4f), Mathf.RadToDeg(a));
+        }
         return hall;
     }
 
@@ -112,6 +147,17 @@ public static class StationInterior
         bridge.AddChild(Box(new Vector3(80, 1.5f, 1.5f), new Vector3(0, 3, zc + 84), Mat(new Color(0.65f, 0.75f, 0.85f), 0.7f, 0.3f, 0f)));
         bridge.AddChild(new OmniLight3D { LightColor = new Color(0.45f, 0.8f, 1f), LightEnergy = 8f, OmniRange = 120f, Position = new Vector3(0, 20, zc) });
         bridge.AddChild(Label("KONTROLLZENTRUM", new Vector3(0, 15, zc + 82)));
+        // CC0 Kenney control-room consoles, displays and seats.
+        for (int i = 0; i < 12; i++)
+        {
+            float a = i * Mathf.Tau / 12f;
+            var pos = new Vector3(Mathf.Cos(a) * 37f, 0f, zc + Mathf.Sin(a) * 37f);
+            float rot = Mathf.RadToDeg(-a) + 90f;
+            AddProp(bridge, i % 3 == 0 ? "computer-system" : "computer-screen", pos, rot);
+            AddProp(bridge, "chair", pos + new Vector3(Mathf.Cos(a) * 2.4f, 0f, Mathf.Sin(a) * 2.4f), rot + 180f);
+        }
+        AddProp(bridge, "display-wall", new Vector3(0f, 1f, zc - 60f), 0f, 2.5f);
+        AddProp(bridge, "computer-wide", new Vector3(0f, 0f, zc - 12f), 0f, 1.4f);
         return bridge;
     }
 

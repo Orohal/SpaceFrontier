@@ -107,6 +107,21 @@ public static class StationDetail
             });
     }
 
+    /// <summary>Instantiates a CC0 Kenney Space Station Kit GLB prop at arbitrary scale.</summary>
+    public static void AddKenneyProp(Node3D parent, string model, Vector3 pos, float rotY = 0f, float scale = 1f)
+    {
+        string path = "res://Assets/Models/Kenney/StationKit/" + model + ".glb";
+        if (!ResourceLoader.Exists(path)) return;
+        var packed = ResourceLoader.Load<PackedScene>(path);
+        var inst = packed?.Instantiate<Node3D>();
+        if (inst is null) return;
+        inst.Position = pos;
+        inst.RotationDegrees = new Vector3(0f, rotY, 0f);
+        inst.Scale = Vector3.One * scale;
+        parent.AddChild(inst);
+        inst.Name = "Kenney_" + model;
+    }
+
     public static StandardMaterial3D Mat(Color color, float metallic, float roughness, float emission = 0f) => new()
     {
         AlbedoColor = color,
