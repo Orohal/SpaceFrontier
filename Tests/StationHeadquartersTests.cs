@@ -28,6 +28,14 @@ public sealed class StationHeadquartersTests
     }
 
     [Fact]
+    public void GravityModules_RotateInsideMainCylinder()
+    {
+        Assert.True(StationHeadquarters.GravityModuleRingRadius < StationHeadquarters.MainCylinderRadius);
+        Assert.True(StationHeadquarters.GravityModuleRingRadius > 0f);
+        Assert.True(StationHeadquarters.RotatingLength > 4000f);
+    }
+
+    [Fact]
     public void DockingApproach_LiesInFrontOfStation()
     {
         // Station extends along -Z from docking tip at origin -> approach point must be +Z.

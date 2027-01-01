@@ -24,6 +24,8 @@ public partial class StationHeadquarters : Node3D
     public const float RadiatorOuterDiameter = 1600f;
     public const float RadiatorTipRadius = RadiatorOuterDiameter / 2f;
     public const float RadiatorExtension = RadiatorTipRadius - MainCylinderRadius; // 380 m
+    /// <summary>Radius of the centrifuge deck inside the rotating cylinder (gravity generation).</summary>
+    public const float GravityModuleRingRadius = MainCylinderRadius - 55f; // 365 m
     public const float FrontSectionLength = TotalLength * 0.20f;   // 1612.90 m
     public const float RotatingLength = TotalLength * 0.55f;       // 4435.475 m
     public const float RearSectionLength = TotalLength * 0.25f;    // 2016.125 m
@@ -52,6 +54,10 @@ public partial class StationHeadquarters : Node3D
     private bool _showReferencePlanes;
 
     public Node3D? RotatingMainCylinder => _rotatingCylinder;
+    /// <summary>Modules mounted here rotate around Z with the cylinder to generate artificial gravity.</summary>
+    public Node3D? GravityModuleMount => _rotatingCylinder;
+    /// <summary>Rotations per minute of the gravity drum at the current speed.</summary>
+    public float GravityRpm => _rotationSpeedDeg * 60f / 360f;
 
     [Export] public float RotationAngleDegrees
     {

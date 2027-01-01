@@ -4,9 +4,9 @@ namespace SpaceFrontier.Stations;
 
 /// <summary>
 /// 3D visualization of the shared HQ station and player-built modules.
-/// The HQ body uses exact meter scale (8,064.5 m long); only its RotatingMainCylinder
-/// turns independently, while the docking sphere, rear reactor truss and docked
-/// player modules remain stationary.
+/// Built modules are mounted inside RotatingMainCylinder so they rotate about the
+/// station's Z axis and generate artificial gravity (centrifuge), while the
+/// docking sphere and rear reactor truss stay stationary.
 /// </summary>
 public partial class StationView : Node3D
 {
@@ -30,8 +30,9 @@ public partial class StationView : Node3D
         _hq = new StationHeadquarters { Name = "StationHQ" };
         AddChild(_hq);
 
-        _modulesContainer = new Node3D { Name = "StationModules" };
-        AddChild(_modulesContainer);
+        // Modules are children of the rotating cylinder -> they turn around Z (gravity).
+        _modulesContainer = _hq.GravityModuleMount ?? new Node3D { Name = "StationModules" };
+        if (_modulesContainer.GetParent() == null) AddChild(_modulesContainer);
 
         // Illumination near the docking approach for ships arriving at the front bay.
         AddChild(new OmniLight3D
@@ -63,14 +64,19 @@ public partial class StationView : Node3D
                 _moduleNodes[module.Id] = node;
                 _modulesContainer!.AddChild(node);
             }
-            // Attach modules around the non-rotating forward command section.
-            float angle = slot * Mathf.Tau / 8f + Mathf.Pi / 8f;
-            float radius = 235f + (slot / 8) * 45f;
+            // Distribute modules around the centrifuge drum along the Z axis.
+            // Module local +Y points radially outward (floor on outer hull -> gravity inward).
+            int perRing = 6;
+            float angle = (slot % perRing) * Mathf.Tau / perRing + Mathf.Pi / 6f;
+            int ring = slot / perRing;
+            float z = -StationHeadquarters.RotatingLength * 0.42f +
+                      (ring % 8) * (StationHeadquarters.RotatingLength * 0.11f);
+            float radius = StationHeadquarters.GravityModuleRingRadius;
             node.Position = new Godot.Vector3(
                 Mathf.Cos(angle) * radius,
                 Mathf.Sin(angle) * radius,
-                -80f - (slot / 8) * 140f);
-            node.RotationDegrees = new Godot.Vector3(0f, 0f, Mathf.RadToDeg(angle));
+                z);
+            node.RotationDegrees = new Godot.Vector3(0f, 0f, Mathf.RadToDeg(angle) - 90f);
             node.Scale = Godot.Vector3.One * (0.9f + module.Level * 0.15f);
             slot++;
         }

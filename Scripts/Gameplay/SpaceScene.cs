@@ -84,6 +84,14 @@ public partial class SpaceScene : Node3D
                 Input.MouseMode = Input.MouseModeEnum.Visible;
                 _hud.ToggleOverviewPanel();
             }
+            if (key.Keycode == Key.F10 && _stationView.Headquarters is not null)
+            {
+                var hq = _stationView.Headquarters;
+                hq.AutoRotate = !hq.AutoRotate;
+                _hud.ShowBanner(hq.AutoRotate
+                    ? $"Rotationsschwerkraft AN ({hq.GravityRpm:0.00} RPM)"
+                    : "Rotationsschwerkraft AUS");
+            }
         }
         if (@event.IsActionPressed("camera_next")) _camera.CycleMode();
         if (@event.IsActionPressed("ship_target_next")) CycleTarget();
