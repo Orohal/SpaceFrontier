@@ -27,25 +27,46 @@ public partial class PlayerAvatar : Node3D
     {
         // Calibration invariant: avatar must always remain unscaled at exactly 1.80 m.
         Scale = Vector3.One;
-        // CC0 1.0 matte twill carbon composite suit texture (3d.freegameui.net).
+        // Avatar textures derived from the 4 reference sheets in Assets/Textures/Avatar/Refs/.
         var suitTex = LoadTex("res://Assets/Textures/Avatar/suit_basecolor.png");
         var suitNormal = LoadTex("res://Assets/Textures/Avatar/suit_normal.png");
         var suitRough = LoadTex("res://Assets/Textures/Avatar/suit_roughness.png");
+        var faceTex = LoadTex("res://Assets/Textures/Avatar/face.png");
+        var packTex = LoadTex("res://Assets/Textures/Avatar/backpack.png");
+
         foreach (var node in FindChildren("", "MeshInstance3D", true, false))
         {
             if (node is not MeshInstance3D mi || mi.MaterialOverride is not StandardMaterial3D mat) continue;
-            mat.AlbedoColor = new Color(
-                Mathf.Clamp(mat.AlbedoColor.R * 2.4f, 0.55f, 0.95f),
-                Mathf.Clamp(mat.AlbedoColor.G * 2.4f, 0.55f, 0.95f),
-                Mathf.Clamp(mat.AlbedoColor.B * 2.4f, 0.55f, 0.95f));
+            if (mi.Name == "Visor")
+            {
+                // Helmet visor shows the face from the reference front view.
+                mat.AlbedoColor = new Color(0.95f, 0.98f, 1f);
+                mat.AlbedoTexture = faceTex;
+                mat.EmissionEnabled = true;
+                mat.Emission = new Color(0.25f, 0.35f, 0.45f);
+                continue;
+            }
+            if (mi.Name == "Pack")
+            {
+                mat.AlbedoColor = new Color(0.95f, 0.95f, 0.95f);
+                mat.AlbedoTexture = packTex;
+                mat.EmissionEnabled = true;
+                mat.Emission = new Color(0.2f, 0.25f, 0.3f);
+                continue;
+            }
+            // Gloves and boots stay dark charcoal; suit/helmet use ivory textured fabric.
+            bool darkPart = mi.Name == "Hand" || mi.Name == "Boot";
+            mat.AlbedoColor = darkPart
+                ? new Color(0.28f, 0.3f, 0.34f)
+                : new Color(0.95f, 0.94f, 0.9f);
             mat.EmissionEnabled = true;
-            mat.Emission = mat.AlbedoColor * 0.45f;
-            if (mi.Name != "Visor")
+            mat.Emission = mat.AlbedoColor * 0.32f;
+            if (!darkPart)
             {
                 mat.AlbedoTexture = suitTex;
                 mat.NormalTexture = suitNormal;
                 mat.RoughnessTexture = suitRough;
-                mat.Uv1Scale = new Vector3(3f, 3f, 1f);
+                mat.Uv1Scale = new Vector3(2f, 2f, 1f);
             }
         }
         _leftArm = GetNodeOrNull<Node3D>("LeftArm");
