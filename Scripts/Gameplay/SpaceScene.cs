@@ -43,6 +43,7 @@ public partial class SpaceScene : Node3D
             return;
         }
 
+        AddChild(new SpaceEnvironment { Name = "SpaceEnvironment" });
         AddChild(new Starfield { Name = "Starfield" });
         _stationView = new StationView { Name = "Station" };
         AddChild(_stationView);

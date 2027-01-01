@@ -12,26 +12,8 @@ public partial class Starfield : Node3D
     {
         var rng = new Random(20261227);
 
-        // Nebula sky dome (unshaded, viewed from inside).
-        var skyTex = LoadTex("res://Assets/Textures/Environment/nebula_sky.png");
-        if (skyTex != null)
-        {
-            var sky = new MeshInstance3D
-            {
-                Name = "NebulaSky",
-                Mesh = new SphereMesh { Radius = 26000f, Height = 52000f, RadialSegments = 32, Rings = 16 },
-                MaterialOverride = new StandardMaterial3D
-                {
-                    AlbedoTexture = skyTex,
-                    EmissionEnabled = true,
-                    Emission = Colors.White,
-                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                    CullMode = BaseMaterial3D.CullModeEnum.Front
-                }
-            };
-            AddChild(sky);
-        }
-
+        // Nebula sky is provided by SpaceEnvironment's WorldEnvironment panorama;
+        // Starfield adds only the single 3D star-point layer plus the background planet.
         // Star points on a large shell around the play area.
         var vertices = new Godot.Vector3[3200];
         var colors = new Color[3200];

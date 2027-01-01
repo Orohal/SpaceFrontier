@@ -63,9 +63,11 @@ public static class StationInterior
             hall.AddChild(Cyl(3f, 3f, 40f, new Vector3(Mathf.Cos(a) * 90f, 20, zc + Mathf.Sin(a) * 90f),
                 Mat(new Color(0.3f, 0.36f, 0.46f), 0.6f, 0.4f, 0f, RibTex, 2, 4)));
             var stallColor = new Color(0.25f + (i % 3) * 0.2f, 0.55f, 0.75f);
-            hall.AddChild(Box(new Vector3(12, 4, 8),
-                new Vector3(Mathf.Cos(a) * 55f, 2, zc + Mathf.Sin(a) * 55f),
-                Mat(stallColor, 0.3f, 0.5f, 0.3f)));
+            var stallPos = new Vector3(Mathf.Cos(a) * 55f, 2, zc + Mathf.Sin(a) * 55f);
+            hall.AddChild(Box(new Vector3(12, 4, 8), stallPos,
+                Mat(stallColor, 0.3f, 0.5f, 0.08f)));
+            StationDetail.AddPanelTrim(hall, $"StallTrim{i + 1}", new Vector3(12, 4, 8), stallPos,
+                new Color(0.75f, 0.82f, 0.9f));
         }
         hall.AddChild(Torus(93f, 95f, new Vector3(0, 20, zc), new Vector3(90f, 0f, 0f),
             Mat(new Color(0.3f, 0.85f, 1f), 0.2f, 0.1f, 1.6f)));
@@ -88,11 +90,13 @@ public static class StationInterior
         for (int i = 0; i < 12; i++)
         {
             float a = i * Mathf.Tau / 12f;
-            var console = Box(new Vector3(6, 1.4f, 2.5f),
-                new Vector3(Mathf.Cos(a) * 40f, 0.7f, zc + Mathf.Sin(a) * 40f),
-                Mat(new Color(0.2f, 0.55f, 0.8f), 0.5f, 0.3f, 0.5f));
+            var conPos = new Vector3(Mathf.Cos(a) * 40f, 0.7f, zc + Mathf.Sin(a) * 40f);
+            var console = Box(new Vector3(6, 1.4f, 2.5f), conPos,
+                Mat(new Color(0.2f, 0.55f, 0.8f), 0.5f, 0.3f, 0.12f));
             console.RotationDegrees = new Vector3(0f, Mathf.RadToDeg(a) + 90f, 0f);
             bridge.AddChild(console);
+            StationDetail.AddPanelTrim(bridge, $"ConsoleTrim{i + 1}", new Vector3(6, 1.4f, 2.5f), conPos,
+                new Color(0.7f, 0.76f, 0.88f));
         }
         // Holo tactical table.
         bridge.AddChild(Cyl(8f, 8f, 1.4f, new Vector3(0, 0.7f, zc),
@@ -152,16 +156,19 @@ public static class StationInterior
         // Default structural surfaces to CC0 hull PBR so no interior surface is untextured.
         string? albedo = string.IsNullOrEmpty(texture) ? (emission <= 0f ? HullTex : null) : texture;
         string? normal = albedo == HullTex ? "res://Assets/Textures/Station/CC0/hull_normal.png" : null;
+        string? ao = albedo == HullTex ? "res://Assets/Textures/Station/CC0/hull_ao.png" : null;
         return new StandardMaterial3D
         {
             AlbedoColor = color,
             Metallic = metallic,
             Roughness = roughness,
             EmissionEnabled = emission > 0f,
-            Emission = color * emission,
+            Emission = color * emission * 0.45f,
             Uv1Scale = new Vector3(uvX, uvY, 1f),
             AlbedoTexture = LoadTex(albedo),
-            NormalTexture = LoadTex(normal)
+            NormalTexture = LoadTex(normal),
+            AOTexture = LoadTex(ao),
+            AOLightAffect = ao is null ? 0f : 0.7f
         };
     }
 
