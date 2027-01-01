@@ -188,7 +188,7 @@ metallic = 0.5
 roughness = 0.4
 
 [sub_resource type="BoxMesh" id="BoxMesh_11g3r"]
-size = Vector3(0.32, 0.42, 0.16)
+size = Vector3(0.38, 0.48, 0.20)
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_rtp04"]
 radius = 0.28
@@ -316,7 +316,7 @@ mesh = SubResource("BoxMesh_go7fw")
 [node name="Backpack" type="Node3D" parent="." unique_id=740162023]
 
 [node name="Pack" type="MeshInstance3D" parent="Backpack" unique_id=1209904436]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.28, 0.22)
 material_override = SubResource("StandardMaterial3D_w8i5y")
 mesh = SubResource("BoxMesh_11g3r")
 

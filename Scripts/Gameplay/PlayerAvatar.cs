@@ -18,8 +18,11 @@ public partial class PlayerAvatar : Node3D
     private Node3D? _rightLeg;
     private Node3D? _head;
     private float _time;
+    private Vector3 _lastPosition;
+    private float _smoothedSpeed;
 
-    public float WalkSpeed { get; set; } = 1f;
+    /// <summary>Current normalized walk animation speed (0 = standing still).</summary>
+    public float WalkSpeed { get; private set; }
 
     private static Texture2D? LoadTex(string path) =>
         ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
@@ -80,6 +83,7 @@ public partial class PlayerAvatar : Node3D
         _leftLeg = GetNodeOrNull<Node3D>("LeftLeg");
         _rightLeg = GetNodeOrNull<Node3D>("RightLeg");
         _head = GetNodeOrNull<Node3D>("Head");
+        _lastPosition = GlobalPosition;
     }
 
     /// <summary>Adds beveled trim and equipment detail to the procedural suit mesh.</summary>
@@ -158,14 +162,23 @@ public partial class PlayerAvatar : Node3D
 
     public override void _Process(double delta)
     {
-        _time += (float)delta;
-        float swing = Mathf.Sin(_time * 6f * WalkSpeed) * Mathf.Clamp(WalkSpeed, 0f, 1.5f) * 12f;
-        float idle = Mathf.Sin(_time * 1.6f) * 1.2f;
+        if (delta <= 0) return;
+        float dt = (float)delta;
+        // Derive actual movement from world position changes; no limb swing when stationary.
+        float instantSpeed = GlobalPosition.DistanceTo(_lastPosition) / dt;
+        _lastPosition = GlobalPosition;
+        _smoothedSpeed += (instantSpeed - _smoothedSpeed) * Mathf.Clamp(dt * 10f, 0f, 1f);
+        WalkSpeed = instantSpeed < 0.08f ? 0f : Mathf.Clamp(_smoothedSpeed / 2.4f, 0f, 1.5f);
+
+        float swing = WalkSpeed > 0f
+            ? Mathf.Sin(_time * 7f) * Mathf.Clamp(WalkSpeed, 0f, 1.5f) * 16f
+            : 0f;
+        _time += dt * (WalkSpeed > 0f ? 1f : 0f);
 
         if (_leftArm != null) _leftArm.RotationDegrees = new Vector3(swing, 0f, 0f);
         if (_rightArm != null) _rightArm.RotationDegrees = new Vector3(-swing, 0f, 0f);
         if (_leftLeg != null) _leftLeg.RotationDegrees = new Vector3(swing * 0.6f, 0f, 0f);
         if (_rightLeg != null) _rightLeg.RotationDegrees = new Vector3(-swing * 0.6f, 0f, 0f);
-        if (_head != null) _head.RotationDegrees = new Vector3(0f, Mathf.Sin(_time * 0.7f) * 4f, 0f);
+        if (_head != null) _head.RotationDegrees = Vector3.Zero;
     }
 }
