@@ -49,7 +49,8 @@ public partial class StationHeadquarters : Node3D
     private Node3D? _rotatingCylinder;
     private Node3D? _referencePlanes;
     private float _rotationAngleDeg;
-    private float _rotationSpeedDeg = 0.12f;
+    // 6 deg/s = 1 RPM -> visible centrifuge rotation and ~0.15 g at 365 m deck radius.
+    private float _rotationSpeedDeg = 6f;
     private bool _autoRotate = true;
     private bool _showReferencePlanes;
 
