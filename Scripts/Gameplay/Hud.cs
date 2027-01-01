@@ -21,6 +21,10 @@ public partial class Hud : Control
     private bool _buildVisible;
     private PanelContainer? _consolePanel;
     private PanelContainer? _zonePanel;
+    private PanelContainer? _overviewPanel;
+    private OptionButton? _builtDrop;
+    private OptionButton? _unlockDrop;
+    private RichTextLabel? _overviewDetails;
     private bool _consoleVisible;
     private readonly List<string> _consoleLog = [];
     private RichTextLabel? _consoleLabel;
@@ -58,6 +62,9 @@ public partial class Hud : Control
         var buildBtn = new Button { Text = "Stationsbau [B]" };
         buildBtn.Pressed += ToggleBuildPanel;
         rightBox.AddChild(buildBtn);
+        var overviewBtn = new Button { Text = "Module & Freischaltungen [F9]" };
+        overviewBtn.Pressed += ToggleOverviewPanel;
+        rightBox.AddChild(overviewBtn);
         var leaveBtn = new Button { Text = "Sitzung verlassen" };
         leaveBtn.Pressed += () =>
         {
@@ -121,6 +128,87 @@ public partial class Hud : Control
         _banner.Text = text;
         _banner.Visible = true;
         _bannerTimeLeft = seconds;
+    }
+
+    public void ToggleOverviewPanel()
+    {
+        if (_overviewPanel == null)
+        {
+            _overviewPanel = BuildOverviewPanel();
+            AddChild(_overviewPanel);
+        }
+        bool next = !_overviewPanel.Visible;
+        _overviewPanel.Visible = next;
+        if (next) RefreshOverview();
+    }
+
+    private PanelContainer BuildOverviewPanel()
+    {
+        var panel = new PanelContainer();
+        panel.SetAnchorsPreset(LayoutPreset.CenterLeft);
+        panel.OffsetLeft = 20; panel.OffsetTop = -230; panel.OffsetRight = 420; panel.OffsetBottom = 230;
+        var box = new VBoxContainer();
+        box.AddThemeConstantOverride("separation", 8);
+        box.AddChild(new Label { Text = "Station · Gebaut & Freischaltungen" });
+
+        box.AddChild(new Label { Text = "Was wurde gebaut:" });
+        _builtDrop = new OptionButton();
+        _builtDrop.ItemSelected += idx => ShowOverviewDetails(_builtDrop.GetItemMetadata((int)idx).AsUInt64());
+        box.AddChild(_builtDrop);
+
+        box.AddChild(new Label { Text = "Was schaltet es frei:" });
+        _unlockDrop = new OptionButton();
+        _unlockDrop.ItemSelected += idx => ShowOverviewDetails(_unlockDrop.GetItemMetadata((int)idx).AsUInt64());
+        box.AddChild(_unlockDrop);
+
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(370, 260) };
+        _overviewDetails = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = true };
+        scroll.AddChild(_overviewDetails);
+        box.AddChild(scroll);
+
+        var close = new Button { Text = "Schliessen" };
+        close.Pressed += () => _overviewPanel!.Visible = false;
+        box.AddChild(close);
+        panel.AddChild(box);
+        return panel;
+    }
+
+    private void RefreshOverview()
+    {
+        if (_builtDrop == null || _unlockDrop == null || _overviewDetails == null) return;
+        _builtDrop.Clear();
+        _unlockDrop.Clear();
+
+        var counts = new Dictionary<ModuleType, (int Count, int MaxLevel)>();
+        foreach (var m in _net.World.Station.Modules)
+        {
+            counts.TryGetValue(m.Type, out var cur);
+            counts[m.Type] = (cur.Count + 1, Math.Max(cur.MaxLevel, m.Level));
+        }
+        foreach (var (type, info) in counts)
+        {
+            string name = StationModules.Catalog[type].DisplayName;
+            _builtDrop.AddItem($"{name} ×{info.Count} (Stufe {info.MaxLevel})");
+            _builtDrop.SetItemMetadata(_builtDrop.ItemCount - 1, (ulong)type);
+        }
+        if (counts.Count == 0)
+            _builtDrop.AddItem("Noch keine Module gebaut");
+
+        foreach (ModuleType type in Enum.GetValues<ModuleType>())
+        {
+            bool built = counts.ContainsKey(type);
+            _unlockDrop.AddItem($"{(built ? "[x] " : "[ ] ")}{StationModules.Catalog[type].DisplayName} → {StationModuleInfo.Unlocks(type)}");
+            _unlockDrop.SetItemMetadata(_unlockDrop.ItemCount - 1, (ulong)type);
+        }
+        ShowOverviewDetails((ulong)ModuleType.CommandCenter);
+    }
+
+    private void ShowOverviewDetails(ulong typeValue)
+    {
+        if (_overviewDetails == null) return;
+        var type = (ModuleType)typeValue;
+        if (!StationModules.Catalog.ContainsKey(type)) return;
+        _overviewDetails.Text = StationModuleInfo.Details(type);
     }
 
     public void ToggleHqZoneMenu()
@@ -206,7 +294,7 @@ public partial class Hud : Control
         panel.AddChild(scroll);
         _consoleLog.Add("[Console] F3 = Console ein/aus");
         _consoleLog.Add("[Console] B = Stationsbau | K = Sektor-Karte");
-        _consoleLog.Add("[Console] Tab = Kamera | T = Ziel | M = Mouse-Flight | F7 = HQ-Teleporter");
+        _consoleLog.Add("[Console] Tab = Kamera | T = Ziel | M = Mouse-Flight | F7 = HQ-Teleporter | F9 = Module/Freischaltungen");
         _consoleLabel.Text = string.Join("\n", _consoleLog);
         return panel;
     }

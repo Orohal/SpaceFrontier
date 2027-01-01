@@ -78,6 +78,12 @@ public partial class SpaceScene : Node3D
                 Input.MouseMode = Input.MouseModeEnum.Visible;
                 _hud.ToggleHqZoneMenu();
             }
+            if (key.Keycode == Key.F9)
+            {
+                _mouseFlight = false;
+                Input.MouseMode = Input.MouseModeEnum.Visible;
+                _hud.ToggleOverviewPanel();
+            }
         }
         if (@event.IsActionPressed("camera_next")) _camera.CycleMode();
         if (@event.IsActionPressed("ship_target_next")) CycleTarget();

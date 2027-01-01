@@ -35,6 +35,9 @@ public sealed class ResourceSet
         }
     }
 
+    public override string ToString() =>
+        $"Leg.{Alloy} Krist.{Crystal} Treib.{Fuel} Energie.{EnergyCells} Forsch.{ResearchData}";
+
     public bool CanAfford(ResourceSet cost) =>
         Alloy >= cost.Alloy && Crystal >= cost.Crystal && Fuel >= cost.Fuel &&
         EnergyCells >= cost.EnergyCells && ResearchData >= cost.ResearchData;
