@@ -58,7 +58,7 @@ public partial class Starfield : Node3D
         {
             VertexColorUseAsAlbedo = true,
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            PointSize = 2.4f,
+            PointSize = 2.0f,
             BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled
         };
         mesh.SurfaceSetMaterial(0, mat);
