@@ -7,7 +7,7 @@ namespace SpaceFrontier.Stations;
 /// Exact requested dimensions (1 unit = 1 meter):
 ///   Total length (Z): 8,064.5 m
 ///   Rotating main cylinder diameter: 840 m (radius 420 m)
-///   Diameter incl. 4 radiator wings: 1,600 m (wings extend 380 m past hull)
+///   Diameter incl. 4 radiator fins: 1,600 m (fins extend 380 m past hull)
 ///   Sections: front docking/C&amp;C 20% (1,612.90 m),
 ///             rotating cylinder 55% (4,435.475 m),
 ///             rear fusion reactor truss 25% (2,016.125 m)
@@ -30,6 +30,20 @@ public partial class StationHeadquarters : Node3D
 
     public const string RefTexturesFolder = "res://Assets/Textures/StationRefs/";
 
+    // CC0 1.0 PBR textures (see Assets/Textures/Station/CC0/README.md).
+    private const string TexHull = "res://Assets/Textures/Station/CC0/hull_basecolor.png";
+    private const string TexHullNormal = "res://Assets/Textures/Station/CC0/hull_normal.png";
+    private const string TexHullRough = "res://Assets/Textures/Station/CC0/hull_roughness.png";
+    private const string TexRib = "res://Assets/Textures/Station/CC0/rib_basecolor.png";
+    private const string TexRibNormal = "res://Assets/Textures/Station/CC0/rib_normal.png";
+    private const string TexRadiator = "res://Assets/Textures/Station/CC0/radiator_basecolor.png";
+    private const string TexRadiatorNormal = "res://Assets/Textures/Station/CC0/radiator_normal.png";
+    private const string TexFin = "res://Assets/Textures/Station/CC0/radiator_fins_blue.png";
+    private const string TexDocking = "res://Assets/Textures/Station/CC0/docking_basecolor.png";
+    private const string TexDockingNormal = "res://Assets/Textures/Station/CC0/docking_normal.png";
+    private const string TexReactor = "res://Assets/Textures/Station/CC0/rib_basecolor.png";
+    private const string TexReactorNormal = "res://Assets/Textures/Station/CC0/rib_normal.png";
+
     private Node3D? _rotatingCylinder;
     private Node3D? _referencePlanes;
     private float _rotationAngleDeg;
@@ -37,10 +51,8 @@ public partial class StationHeadquarters : Node3D
     private bool _autoRotate = true;
     private bool _showReferencePlanes;
 
-    /// <summary>Separate rotating assembly (hull + 4 radiator fins).</summary>
     public Node3D? RotatingMainCylinder => _rotatingCylinder;
 
-    /// <summary>Rotation angle of the main cylinder about the station's longitudinal Z axis.</summary>
     [Export] public float RotationAngleDegrees
     {
         get => _rotationAngleDeg;
@@ -73,19 +85,11 @@ public partial class StationHeadquarters : Node3D
     public override void _Ready()
     {
         Name = "StationHQ";
-
-        // Front section: docking bay, command sphere and neck (non-rotating).
         AddChild(BuildFrontSection());
-
-        // Rotating main cylinder with 4 radiator wings (independent mesh assembly).
         _rotatingCylinder = BuildRotatingCylinder();
         AddChild(_rotatingCylinder);
         RotationAngleDegrees = _rotationAngleDeg;
-
-        // Aft section: fusion reactor truss and booms (non-rotating).
         AddChild(BuildRearSection());
-
-        // Optional orthographic reference image planes (profile, plan, front).
         _referencePlanes = BuildReferencePlanes();
         AddChild(_referencePlanes);
     }
@@ -96,24 +100,27 @@ public partial class StationHeadquarters : Node3D
         RotationAngleDegrees = _rotationAngleDeg + (float)(_rotationSpeedDeg * delta);
     }
 
-    /// <summary>Depth helper: station extends toward -Z from the docking tip.</summary>
     private static float D(float distance) => -distance;
 
+    private static Texture2D? LoadTex(string? path) =>
+        string.IsNullOrEmpty(path) || !ResourceLoader.Exists(path)
+            ? null : ResourceLoader.Load<Texture2D>(path);
+
+    // -------------------------------------------------------------------------
+    // Front section: docking collar, command sphere, purple accent rings,
+    // fusion core glow and C&C bridge fins (non-rotating).
+    // -------------------------------------------------------------------------
     private Node3D BuildFrontSection()
     {
         var front = new Node3D { Name = "FrontCommandSection" };
 
-        // Docking bay collar at the tip (Z = 0), facing approaching ships (+Z).
-        var collar = Mesh(new TorusMesh { InnerRadius = 95f, OuterRadius = 130f, Rings = 32, RingSegments = 8 },
+        // Docking bay collar at tip (Z=0) and approach ring.
+        front.AddChild(Mesh(new TorusMesh { InnerRadius = 95f, OuterRadius = 130f, Rings = 32, RingSegments = 8 },
             Mat(new Color(0.75f, 0.85f, 0.95f), 0.7f, 0.25f, 0.3f, TexDocking, 3f, 3f, TexDockingNormal),
-            "DockingCollar", new Vector3(0f, 0f, D(10f)), new Vector3(90f, 0f, 0f));
-        front.AddChild(collar);
-
-        // Illuminated approach ring and guide beacons.
-        var approachRing = Mesh(new TorusMesh { InnerRadius = 145f, OuterRadius = 155f, Rings = 32, RingSegments = 6 },
+            "DockingCollar", new Vector3(0f, 0f, D(10f)), new Vector3(90f, 0f, 0f)));
+        front.AddChild(Mesh(new TorusMesh { InnerRadius = 145f, OuterRadius = 155f, Rings = 32, RingSegments = 6 },
             Mat(new Color(0.25f, 0.85f, 1f), 0.2f, 0.1f, 2.4f),
-            "DockingApproachRing", new Vector3(0f, 0f, D(40f)), new Vector3(90f, 0f, 0f));
-        front.AddChild(approachRing);
+            "DockingApproachRing", new Vector3(0f, 0f, D(40f)), new Vector3(90f, 0f, 0f)));
 
         for (int i = 0; i < 8; i++)
         {
@@ -124,42 +131,59 @@ public partial class StationHeadquarters : Node3D
                 new Vector3(Mathf.Cos(angle) * 150f, Mathf.Sin(angle) * 150f, D(25f))));
         }
 
-        // Forward command sphere (radius 190 m, center at Z = -260 m): its front surface
-        // at Z = -70 m forms the rear bulkhead of the open Landebucht (Z = +20 .. -70).
+        // Forward command sphere: front surface Z=-70 is the rear bulkhead of Landebucht.
         front.AddChild(Mesh(new SphereMesh { Radius = 190f, Height = 380f },
             Mat(new Color(0.32f, 0.58f, 0.82f), 0.45f, 0.35f, 0.12f, TexDocking, 3f, 3f, TexDockingNormal),
             "DockingSphere", new Vector3(0f, 0f, D(260f))));
+
+        // Large purple/blue rotating collar around the command sphere (signature accent).
+        front.AddChild(Mesh(new TorusMesh { InnerRadius = 175f, OuterRadius = 225f, Rings = 48, RingSegments = 8 },
+            Mat(new Color(0.48f, 0.42f, 0.92f), 0.55f, 0.3f, 0.55f, TexRib, 3f, 1f, TexRibNormal),
+            "CommandPurpleRing", new Vector3(0f, 0f, D(360f)), new Vector3(90f, 0f, 0f)));
 
         // Command neck connecting sphere to rotating cylinder.
         const float neckStart = 450f;
         float neckLength = FrontSectionLength - neckStart;
         front.AddChild(Mesh(new CylinderMesh
             {
-                TopRadius = 120f, BottomRadius = 150f, Height = neckLength, RadialSegments = 24
-            }, Mat(new Color(0.28f, 0.42f, 0.58f), 0.5f, 0.4f, 0f, TexHull, 2f, 1f, TexHullNormal, TexHullRough),
+                TopRadius = 120f, BottomRadius = 150f, Height = neckLength, RadialSegments = 32
+            }, Mat(new Color(0.42f, 0.46f, 0.56f), 0.55f, 0.4f, 0f, TexHull, 2f, 1f, TexHullNormal, TexHullRough),
             "CommandNeck", new Vector3(0f, 0f, D(neckStart + neckLength * 0.5f)),
             new Vector3(90f, 0f, 0f)));
 
-        // C&C bridge fins (non-rotating).
+        // Glowing orange fusion core windows along the forward hub.
+        for (int i = 0; i < 3; i++)
+        {
+            float z = 720f + i * 260f;
+            front.AddChild(Mesh(new TorusMesh { InnerRadius = 140f, OuterRadius = 166f, Rings = 40, RingSegments = 8 },
+                Mat(new Color(1f, 0.55f, 0.15f), 0.3f, 0.2f, 2.8f),
+                $"FusionCoreWindow{i + 1}", new Vector3(0f, 0f, D(z)), new Vector3(90f, 0f, 0f)));
+        }
+
+        // C&C bridge fins (non-rotating) with purple accent.
         for (int i = 0; i < 4; i++)
         {
             float angle = i * Mathf.Pi / 2f + Mathf.Pi / 4f;
             front.AddChild(Mesh(new BoxMesh { Size = new Vector3(22f, 130f, 260f) },
-                Mat(new Color(0.2f, 0.65f, 0.9f), 0.6f, 0.3f, 0.4f, TexRib, 2f, 3f, TexRibNormal),
+                Mat(new Color(0.45f, 0.55f, 0.85f), 0.6f, 0.3f, 0.35f, TexRib, 2f, 3f, TexRibNormal),
                 $"BridgeFin{i + 1}",
                 new Vector3(Mathf.Cos(angle) * 165f, Mathf.Sin(angle) * 165f, D(FrontSectionLength * 0.5f))));
         }
 
-        // Forward rotating bearing collar at front/cylinder junction.
+        // Forward bearing / purple hub collar at front/cylinder junction.
         front.AddChild(Mesh(new TorusMesh
             {
-                InnerRadius = MainCylinderRadius - 20f, OuterRadius = MainCylinderRadius + 12f,
-                Rings = 48, RingSegments = 8
-            }, Mat(new Color(0.65f, 0.7f, 0.78f), 0.8f, 0.25f, 0f, TexHull, 2f, 1f, TexHullNormal),
+                InnerRadius = MainCylinderRadius - 25f, OuterRadius = MainCylinderRadius + 26f,
+                Rings = 56, RingSegments = 8
+            }, Mat(new Color(0.48f, 0.42f, 0.92f), 0.6f, 0.28f, 0.45f, TexRib, 4f, 1f, TexRibNormal),
             "ForwardBearing", new Vector3(0f, 0f, D(FrontSectionLength)), new Vector3(90f, 0f, 0f)));
         return front;
     }
 
+    // -------------------------------------------------------------------------
+    // Rotating main cylinder: segmented hull, green agricultural dome band,
+    // red heat-exchanger blocks, 4 tall blue radiator fins (380 m extension).
+    // -------------------------------------------------------------------------
     private Node3D BuildRotatingCylinder()
     {
         var cylinder = new Node3D
@@ -169,82 +193,112 @@ public partial class StationHeadquarters : Node3D
         };
         float halfLen = RotatingLength * 0.5f;
 
-        // Main hull: 840 m diameter, 4,435.475 m long (axis = local Z).
         cylinder.AddChild(Mesh(new CylinderMesh
             {
                 TopRadius = MainCylinderRadius, BottomRadius = MainCylinderRadius,
-                Height = RotatingLength, RadialSegments = 48
-            }, Mat(new Color(0.42f, 0.45f, 0.5f), 0.55f, 0.45f, 0f, TexHull, 6f, 3f, TexHullNormal, TexHullRough),
+                Height = RotatingLength, RadialSegments = 56
+            }, Mat(new Color(0.52f, 0.54f, 0.6f), 0.55f, 0.45f, 0f, TexHull, 6f, 3f, TexHullNormal, TexHullRough),
             "MainHull", Vector3.Zero, new Vector3(90f, 0f, 0f)));
 
-        // Four color-coded sector bands (Red, Green, Grey, Brown).
-        // Ordered rear -> front so front-to-rear along the station reads Red, Green, Grey, Brown.
-        Color[] sectorColors =
-        [
-            new(0.62f, 0.46f, 0.30f), // Brown sector (aft)
-            new(0.62f, 0.64f, 0.68f), // Grey sector
-            new(0.24f, 0.72f, 0.38f), // Green sector
-            new(0.78f, 0.24f, 0.24f)  // Red sector (forward)
-        ];
-        for (int i = 0; i < 4; i++)
-        {
-            float z = -halfLen + RotatingLength * (i + 0.5f) / 4f;
+        // Fore and aft grey hull bands with panel seams.
+        foreach (var (label, z, h) in new[] { ("ForwardHullBand", halfLen * 0.55f, RotatingLength * 0.32f),
+                                              ("AftHullBand", -halfLen * 0.55f, RotatingLength * 0.32f) })
             cylinder.AddChild(Mesh(new CylinderMesh
                 {
                     TopRadius = MainCylinderRadius + 4f, BottomRadius = MainCylinderRadius + 4f,
-                    Height = RotatingLength / 4f - 14f, RadialSegments = 48
-                }, Mat(sectorColors[i], 0.45f, 0.5f, 0.08f, TexHull, 2f, 1f, TexHullNormal, TexHullRough), $"SectorBand{i + 1}",
-                new Vector3(0f, 0f, z), new Vector3(90f, 0f, 0f)));
-        }
+                    Height = h, RadialSegments = 56
+                }, Mat(new Color(0.78f, 0.8f, 0.86f), 0.45f, 0.5f, 0.05f, TexHull, 4f, 2f, TexHullNormal, TexHullRough),
+                label, new Vector3(0f, 0f, z), new Vector3(90f, 0f, 0f)));
 
-        // Structural hull ribs for scale readability.
-        for (int i = 1; i < 8; i++)
-        {
-            float z = -halfLen + RotatingLength * i / 8f;
+        // Central green-lit agricultural / habitat dome band with dark lattice ribs.
+        const float domeHeight = 640f;
+        cylinder.AddChild(Mesh(new CylinderMesh
+            {
+                TopRadius = MainCylinderRadius + 8f, BottomRadius = MainCylinderRadius + 8f,
+                Height = domeHeight, RadialSegments = 48
+            }, Mat(new Color(0.3f, 0.85f, 0.35f), 0.1f, 0.2f, 1.1f),
+            "AgriculturalDome", Vector3.Zero, new Vector3(90f, 0f, 0f)));
+        foreach (float z in new[] { -domeHeight * 0.5f, -domeHeight * 0.25f, 0f, domeHeight * 0.25f, domeHeight * 0.5f })
             cylinder.AddChild(Mesh(new TorusMesh
                 {
-                    InnerRadius = MainCylinderRadius + 2f, OuterRadius = MainCylinderRadius + 9f,
+                    InnerRadius = MainCylinderRadius + 6f, OuterRadius = MainCylinderRadius + 14f,
                     Rings = 48, RingSegments = 6
-                }, Mat(new Color(0.72f, 0.76f, 0.82f), 0.8f, 0.3f, 0f, TexRib, 3f, 1f, TexRibNormal),
+                }, Mat(new Color(0.32f, 0.36f, 0.42f), 0.7f, 0.35f, 0f, TexRib, 6f, 1f, TexRibNormal),
+                $"DomeRib{z:F0}", new Vector3(0f, 0f, z), new Vector3(90f, 0f, 0f)));
+        cylinder.AddChild(new OmniLight3D
+        {
+            Name = "DomeGreenGlow", LightColor = new Color(0.4f, 1f, 0.45f),
+            LightEnergy = 12f, OmniRange = 900f
+        });
+
+        // Structural hull ribs and purple accent rings.
+        for (int i = 1; i < 10; i++)
+        {
+            float z = -halfLen + RotatingLength * i / 10f;
+            bool purple = i is 2 or 8;
+            cylinder.AddChild(Mesh(new TorusMesh
+                {
+                    InnerRadius = MainCylinderRadius + 2f, OuterRadius = MainCylinderRadius + (purple ? 22f : 10f),
+                    Rings = 56, RingSegments = 6
+                }, purple
+                    ? Mat(new Color(0.48f, 0.42f, 0.92f), 0.6f, 0.3f, 0.5f, TexRib, 4f, 1f, TexRibNormal)
+                    : Mat(new Color(0.72f, 0.76f, 0.82f), 0.8f, 0.3f, 0f, TexRib, 3f, 1f, TexRibNormal),
                 $"HullRib{i}", new Vector3(0f, 0f, z), new Vector3(90f, 0f, 0f)));
         }
 
-        // 4 large radiator wings: 380 m extension beyond hull -> 1,600 m total diameter.
-        float wingCenterRadius = MainCylinderRadius + RadiatorExtension * 0.5f; // 610 m
-        for (int i = 0; i < 4; i++)
+        // Rows of red heat-exchanger blocks along the upper/lower spine.
+        for (int i = 0; i < 8; i++)
         {
-            float angle = i * Mathf.Pi / 2f;
-            float cx = Mathf.Cos(angle) * wingCenterRadius;
-            float cy = Mathf.Sin(angle) * wingCenterRadius;
-            cylinder.AddChild(Mesh(new BoxMesh
-                {
-                    Size = new Vector3(RadiatorExtension, 18f, RotatingLength * 0.62f)
-                }, Mat(new Color(0.22f, 0.28f, 0.36f), 0.7f, 0.3f, 0.12f, TexRadiator, 3f, 8f, TexRadiatorNormal),
-                $"RadiatorWing{i + 1}", new Vector3(cx, cy, 0f),
-                new Vector3(0f, 0f, Mathf.RadToDeg(angle))));
+            float z = -halfLen * 0.8f + RotatingLength * (i + 0.5f) / 8f;
+            if (MathF.Abs(z) < domeHeight * 0.6f) continue;
+            foreach (float sign in new[] { 1f, -1f })
+                cylinder.AddChild(Mesh(new BoxMesh { Size = new Vector3(90f, 34f, 110f) },
+                    Mat(new Color(0.75f, 0.24f, 0.22f), 0.45f, 0.45f, 0.15f, TexRib, 1f, 1f, TexRibNormal),
+                    $"HeatExchanger_{i}_{sign}", new Vector3(0f, sign * (MainCylinderRadius + 18f), z)));
+        }
 
-            // Radiator leading-edge glow to make the wings legible from a distance.
-            cylinder.AddChild(Mesh(new BoxMesh
+        // 4 tall tapered blue radiator fins, arranged as 2 pairs (+Y/-Y at fore/aft),
+        // each extending exactly 380 m past the hull -> 1,600 m total diameter.
+        var finMaterial = Mat(new Color(0.7f, 0.88f, 1f), 0.45f, 0.3f, 0.65f, TexFin, 2f, 5f);
+        var finEdgeMaterial = Mat(new Color(0.35f, 0.85f, 1f), 0.2f, 0.1f, 1.6f);
+        int finIndex = 0;
+        foreach (float zOff in new[] { -halfLen * 0.48f, halfLen * 0.48f })
+        {
+            foreach (float sign in new[] { 1f, -1f })
+            {
+                finIndex++;
+                var fin = new Node3D
                 {
-                    Size = new Vector3(RadiatorExtension * 0.96f, 4f, 8f)
-                }, Mat(new Color(0.3f, 0.75f, 1f), 0.2f, 0.1f, 1.8f),
-                $"RadiatorEdgeGlow{i + 1}",
-                new Vector3(Mathf.Cos(angle) * wingCenterRadius, Mathf.Sin(angle) * wingCenterRadius,
-                    RotatingLength * 0.31f),
-                new Vector3(0f, 0f, Mathf.RadToDeg(angle))));
+                    Name = $"RadiatorWing{finIndex}",
+                    Position = new Vector3(0f, sign * MainCylinderRadius, zOff),
+                    RotationDegrees = new Vector3(0f, 0f, sign > 0 ? 0f : 180f)
+                };
+                // Root section (wider chord) + tapered tip section.
+                fin.AddChild(Mesh(new BoxMesh { Size = new Vector3(24f, RadiatorExtension * 0.62f, 340f) },
+                    finMaterial, "RootBlade", new Vector3(0f, RadiatorExtension * 0.31f, 0f)));
+                fin.AddChild(Mesh(new BoxMesh { Size = new Vector3(16f, RadiatorExtension * 0.38f, 220f) },
+                    finMaterial, "TipBlade", new Vector3(0f, RadiatorExtension * 0.81f, 0f)));
+                fin.AddChild(Mesh(new BoxMesh { Size = new Vector3(4f, RadiatorExtension * 0.96f, 8f) },
+                    finEdgeMaterial, "LeadingEdge", new Vector3(11f, RadiatorExtension * 0.5f, 145f)));
+                cylinder.AddChild(fin);
+            }
         }
 
         // Fore and aft bearing rings.
         foreach (var (label, z) in new[] { ("ForeBearing", -halfLen), ("AftBearing", halfLen) })
             cylinder.AddChild(Mesh(new TorusMesh
                 {
-                    InnerRadius = MainCylinderRadius - 20f, OuterRadius = MainCylinderRadius + 12f,
-                    Rings = 48, RingSegments = 8
-                }, Mat(new Color(0.65f, 0.7f, 0.78f), 0.8f, 0.25f, 0f, TexHull, 2f, 1f, TexHullNormal),
+                    InnerRadius = MainCylinderRadius - 25f, OuterRadius = MainCylinderRadius + 26f,
+                    Rings = 56, RingSegments = 8
+                }, Mat(new Color(0.48f, 0.42f, 0.92f), 0.6f, 0.28f, 0.45f, TexRib, 4f, 1f, TexRibNormal),
                 label, new Vector3(0f, 0f, z), new Vector3(90f, 0f, 0f)));
         return cylinder;
     }
 
+    // -------------------------------------------------------------------------
+    // Rear section: large purple collar, open truss framework, reactor glow,
+    // and cylindrical end cap with blue engine ring.
+    // -------------------------------------------------------------------------
     private Node3D BuildRearSection()
     {
         var rear = new Node3D
@@ -252,61 +306,69 @@ public partial class StationHeadquarters : Node3D
             Name = "RearReactorSection",
             Position = new Vector3(0f, 0f, D(FrontSectionLength + RotatingLength))
         };
-        float midZ = RearSectionLength * 0.5f;
+        float len = RearSectionLength;
 
-        // Reactor truss (tapers toward the engine cluster).
+        rear.AddChild(Mesh(new TorusMesh
+            {
+                InnerRadius = MainCylinderRadius - 25f, OuterRadius = MainCylinderRadius + 28f,
+                Rings = 56, RingSegments = 8
+            }, Mat(new Color(0.48f, 0.42f, 0.92f), 0.6f, 0.28f, 0.5f, TexRib, 4f, 1f, TexRibNormal),
+            "RearPurpleCollar", new Vector3(0f, 0f, D(40f)), new Vector3(90f, 0f, 0f)));
+
+        // Exposed central reactor core.
         rear.AddChild(Mesh(new CylinderMesh
             {
-                TopRadius = 270f, BottomRadius = 190f, Height = RearSectionLength * 0.55f,
-                RadialSegments = 24
-            }, Mat(new Color(0.32f, 0.36f, 0.42f), 0.6f, 0.4f, 0f, TexReactor, 2f, 2f, TexReactorNormal),
-            "ReactorTruss", new Vector3(0f, 0f, D(RearSectionLength * 0.275f)),
-            new Vector3(90f, 0f, 0f)));
+                TopRadius = 150f, BottomRadius = 150f, Height = len * 0.72f, RadialSegments = 32
+            }, Mat(new Color(0.35f, 0.38f, 0.45f), 0.6f, 0.4f, 0f, TexHull, 3f, 2f, TexHullNormal, TexHullRough),
+            "ReactorCore", new Vector3(0f, 0f, D(len * 0.38f)), new Vector3(90f, 0f, 0f)));
 
-        // 4 fusion reactor booms.
+        // 4 open truss booms + cross-braces.
         for (int i = 0; i < 4; i++)
         {
-            float angle = i * Mathf.Pi / 2f + Mathf.Pi / 4f;
-            float x = Mathf.Cos(angle) * 285f;
-            float y = Mathf.Sin(angle) * 285f;
-            rear.AddChild(Mesh(new BoxMesh { Size = new Vector3(70f, 70f, RearSectionLength * 0.8f) },
-                Mat(new Color(0.25f, 0.3f, 0.38f), 0.65f, 0.35f, 0f, TexReactor, 2f, 6f, TexReactorNormal),
-                $"ReactorBoom{i + 1}", new Vector3(x, y, D(midZ))));
-            rear.AddChild(Mesh(new SphereMesh { Radius = 48f, Height = 96f },
-                Mat(new Color(0.2f, 0.85f, 1f), 0.2f, 0.1f, 3f),
-                $"FusionGlow{i + 1}", new Vector3(x, y, D(RearSectionLength * 0.9f))));
+            float a = i * Mathf.Pi / 2f + Mathf.Pi / 4f;
+            float x = Mathf.Cos(a) * 250f, y = Mathf.Sin(a) * 250f;
+            rear.AddChild(Mesh(new BoxMesh { Size = new Vector3(26f, 26f, len * 0.82f) },
+                Mat(new Color(0.42f, 0.46f, 0.55f), 0.65f, 0.35f, 0f, TexReactor, 1f, 6f, TexReactorNormal),
+                $"TrussBoom{i + 1}", new Vector3(x, y, D(len * 0.44f))));
+        }
+        for (int i = 0; i < 6; i++)
+        {
+            float z = 160f + i * (len * 0.68f / 6f);
+            rear.AddChild(Mesh(new TorusMesh { InnerRadius = 236f, OuterRadius = 262f, Rings = 32, RingSegments = 6 },
+                Mat(new Color(0.5f, 0.55f, 0.65f), 0.7f, 0.3f, 0f, TexRib, 3f, 1f, TexRibNormal),
+                $"TrussRing{i + 1}", new Vector3(0f, 0f, D(z)), new Vector3(90f, 0f, 0f)));
         }
 
-        // Main fusion engine cluster at the aft tip (Z = -8,064.5 m).
+        // Glowing fusion exhaust bands near the aft end.
+        rear.AddChild(Mesh(new TorusMesh { InnerRadius = 155f, OuterRadius = 195f, Rings = 40, RingSegments = 8 },
+            Mat(new Color(1f, 0.6f, 0.18f), 0.2f, 0.1f, 3f),
+            "FusionExhaust", new Vector3(0f, 0f, D(len * 0.76f)), new Vector3(90f, 0f, 0f)));
+
+        // Aft end cap cylinder and blue engine ring at exact total length.
         rear.AddChild(Mesh(new CylinderMesh
             {
-                TopRadius = 150f, BottomRadius = 210f, Height = 260f, RadialSegments = 24
-            }, Mat(new Color(0.2f, 0.9f, 1f), 0.2f, 0.1f, 2.5f),
-            "MainEngineGlow", new Vector3(0f, 0f, D(RearSectionLength - 130f)),
-            new Vector3(90f, 0f, 0f)));
+                TopRadius = 205f, BottomRadius = 185f, Height = len * 0.24f, RadialSegments = 32
+            }, Mat(new Color(0.4f, 0.44f, 0.54f), 0.6f, 0.35f, 0f, TexDocking, 3f, 2f, TexDockingNormal),
+            "AftEndCap", new Vector3(0f, 0f, D(len * 0.88f)), new Vector3(90f, 0f, 0f)));
+        rear.AddChild(Mesh(new TorusMesh { InnerRadius = 150f, OuterRadius = 195f, Rings = 40, RingSegments = 8 },
+            Mat(new Color(0.25f, 0.85f, 1f), 0.2f, 0.1f, 2.5f),
+            "MainEngineRing", new Vector3(0f, 0f, D(len - 25f)), new Vector3(90f, 0f, 0f)));
         return rear;
     }
 
     /// <summary>
     /// Three orthographic alignment planes: profile (side elevation), plan (top-down), front.
-    /// Place profile.png, plan.png and front.png in Assets/Textures/StationRefs/ and toggle
-    /// ShowReferencePlanes (F6) to align geometry against external blueprints.
     /// </summary>
     private Node3D BuildReferencePlanes()
     {
         var planes = new Node3D { Name = "ReferencePlanes", Visible = _showReferencePlanes };
 
-        // Profile view: vertical X0 / YZ plane beside the station, length along Z.
         AddPlane(planes, "ProfileView", "profile.png",
             new Vector3(MainCylinderRadius + 500f, 0f, D(TotalLength * 0.5f)),
             new Vector3(0f, 90f, 0f), new Vector2(TotalLength, RadiatorOuterDiameter));
-
-        // Plan view: horizontal XZ plane above the station, length along Z, span along X.
         AddPlane(planes, "PlanView", "plan.png",
             new Vector3(0f, RadiatorTipRadius + 250f, D(TotalLength * 0.5f)),
             new Vector3(90f, 0f, 0f), new Vector2(RadiatorOuterDiameter, TotalLength));
-
-        // Front view: XY plane at the docking tip, facing approaching ships (+Z).
         AddPlane(planes, "FrontView", "front.png",
             new Vector3(0f, 0f, 120f), Vector3.Zero,
             new Vector2(RadiatorOuterDiameter, RadiatorOuterDiameter));
@@ -348,23 +410,6 @@ public partial class StationHeadquarters : Node3D
             Position = position,
             RotationDegrees = rotation ?? Vector3.Zero
         };
-
-    // CC0 1.0 PBR textures from 3d.freegameui.net (see Assets/Textures/Station/CC0/README.md).
-    private const string TexHull = "res://Assets/Textures/Station/CC0/hull_basecolor.png";
-    private const string TexHullNormal = "res://Assets/Textures/Station/CC0/hull_normal.png";
-    private const string TexHullRough = "res://Assets/Textures/Station/CC0/hull_roughness.png";
-    private const string TexRib = "res://Assets/Textures/Station/CC0/rib_basecolor.png";
-    private const string TexRibNormal = "res://Assets/Textures/Station/CC0/rib_normal.png";
-    private const string TexRadiator = "res://Assets/Textures/Station/CC0/radiator_basecolor.png";
-    private const string TexRadiatorNormal = "res://Assets/Textures/Station/CC0/radiator_normal.png";
-    private const string TexDocking = "res://Assets/Textures/Station/CC0/docking_basecolor.png";
-    private const string TexDockingNormal = "res://Assets/Textures/Station/CC0/docking_normal.png";
-    private const string TexReactor = "res://Assets/Textures/Station/CC0/rib_basecolor.png";
-    private const string TexReactorNormal = "res://Assets/Textures/Station/CC0/rib_normal.png";
-
-    private static Texture2D? LoadTex(string? path) =>
-        string.IsNullOrEmpty(path) || !ResourceLoader.Exists(path)
-            ? null : ResourceLoader.Load<Texture2D>(path);
 
     private static StandardMaterial3D Mat(Color color, float metallic = 0.5f,
         float roughness = 0.4f, float emission = 0f, string? texturePath = null,
